@@ -449,7 +449,7 @@ $("numPad").addEventListener("click",e=>{ const b=e.target.closest("[data-k]"); 
   numShow(); });
 $("numDlg").addEventListener("click",e=>{ if(e.target===$("numDlg")) $("numDlg").close(); });
 /* fiado bloqueado: nomes em config/bloqueio (o Léo pede ao Claude para bloquear/liberar) */
-let bloqueados=[];
+let bloqueados=[], canceladas={};
 const bloqueado=n=>{ const k=norm(n||"").trim(); if(!k) return false; return bloqueados.some(b=>k===b||k.split(/\s+/)[0]===b||k.startsWith(b+" ")); };
 /* login: Leonardo (com senha, entra no modo Léo) e dois logins da equipe com nome cadastrado pelo Léo */
 let logins={v1:"Visitante 1",v2:"Visitante 2"}, lgSel=null;
@@ -547,8 +547,11 @@ $("comAbrirBtn").onclick=async ()=>{ const n=$("comNum").value.replace(/\D/g,"")
   const num=n.padStart(4,"0"), ja=movs.find(m=>m.tipo==="comanda"&&corDe(m)===cor&&parseInt(m.numero,10)===parseInt(n,10));
   if(ja&&ja.status==="aberta"){ curId=ja.id; divSet(false); renderCom(); return; }
   if(ja){ status(`A comanda ${COR[cor].toLowerCase()} ${num} já foi fechada. Confira na lista.`,"err"); return; }
+  const cancOk=(canceladas[cor]||[]).includes(parseInt(n,10)), bA=$("comAbrirBtn");
+  if(cancOk&&bA.dataset.canc!==cor+num){ bA.dataset.canc=cor+num; setTimeout(()=>{ if(bA.dataset.canc===cor+num) bA.dataset.canc=""; },6000); status(`ATENÇÃO: a comanda ${COR[cor].toLowerCase()} ${num} foi CANCELADA (número pulado). Confira o número. Se for ela mesmo, toque em Abrir de novo.`,"err"); return; }
+  bA.dataset.canc="";
   const id=`com-${cor}-${num}-${Date.now()}`;
-  curId=id; divSet(false); grava(id,{tipo:"comanda",cor,numero:num,status:"aberta",itens:[],valor:0,forma:"",nome:"",data:dia(),quem,criadoEm:Date.now()},true,`abrir comanda ${COR[cor].toLowerCase()} ${num}`).then(ok=>{ if(!ok&&curId===id){ curId=null; renderCom(); } }); $("comDesc").focus(); };
+  curId=id; divSet(false); grava(id,{tipo:"comanda",cor,numero:num,status:"aberta",itens:[],valor:0,forma:"",nome:"",data:dia(),quem,criadoEm:Date.now(),...(cancOk?{eraCancelada:true}:{})},true,`abrir comanda ${COR[cor].toLowerCase()} ${num}`).then(ok=>{ if(!ok&&curId===id){ curId=null; renderCom(); } }); $("comDesc").focus(); };
 /* ler comanda pela câmera: foto -> Claude lê -> conferir -> lança */
 let samp=null, camCor="branca", camAppend=false;
 (async()=>{ try{ samp=await window.claude?.use?.("sample"); const lim=samp?await samp.limits().catch(()=>null):null; if(!lim?.images){ samp=null; } }catch{ samp=null; } $("camBtn").hidden=!samp; $("camBtn2").hidden=!samp; })();
@@ -845,7 +848,7 @@ setInterval(renderPonto,60000);
   const timer=setTimeout(()=>{ if(!db) { $("lista").innerHTML=`<div class="vazio">Não consegui conectar. Abra esta página pelo claude.ai, com a conta do bar.</div>`; } },10000);
   try{ db=await window.claude?.use?.("db"); }catch{ db=null; }
   if(!db){ clearTimeout(timer); $("lista").innerHTML=`<div class="vazio">Não consegui conectar. Abra esta página pelo claude.ai, com a conta do bar.</div>`; return; }
-  db.collection("config").onSnapshot(sn=>{ const bq=sn.docs.find(x=>x.id==="bloqueio"); bloqueados=(bq?.data()?.nomes||[]).map(n=>norm(n).trim()).filter(Boolean);
+  db.collection("config").onSnapshot(sn=>{ const cc=sn.docs.find(x=>x.id==="canceladas")?.data()||{}; canceladas={branca:(cc.branca||[]).map(Number),amarela:(cc.amarela||[]).map(Number)}; const bq=sn.docs.find(x=>x.id==="bloqueio"); bloqueados=(bq?.data()?.nomes||[]).map(n=>norm(n).trim()).filter(Boolean);
     const d=sn.docs.find(x=>x.id==="logins"), v=d?d.data():{};
     const ant={...logins}; logins={v1:v.v1||"Visitante 1",v2:v.v2||"Visitante 2"};
     const q=quemNome(); if(q&&q!=="Leonardo"){ if(q===ant.v1&&q!==logins.v1) setQuem(logins.v1); else if(q===ant.v2&&q!==logins.v2) setQuem(logins.v2); else if(!lgNomes().includes(q)) setQuem(""); }
