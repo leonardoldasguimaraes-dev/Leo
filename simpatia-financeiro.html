@@ -443,8 +443,8 @@ body.travado{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   <div class="tiles" id="cxTiles"></div>
 
   <section class="sec card">
-    <div class="sechead"><h2>1. Troco</h2><span class="note">Moedas que ficam na gaveta</span></div>
-    <div class="field"><input id="cxTroco" class="money cxin" inputmode="decimal" placeholder="32,00" autocomplete="off" aria-label="Troco"></div>
+    <div class="sechead"><h2>1. Troco</h2><span class="note">Fundo fixo da gaveta: R$ 32 em moedas + R$ 500 em notas</span></div>
+    <div class="field"><input id="cxTroco" class="money cxin" inputmode="decimal" placeholder="532,00" autocomplete="off" aria-label="Troco"></div>
   </section>
 
   <section class="sec card">
@@ -1985,7 +1985,7 @@ const TAB_HASH={fin:"",est:"#estoque",fia:"#fiados",cx:"#caixa",pn:"#painel"};
 let cxDocs={}, cxCur=null, cxDirty=false, cxTimer=null, cxFCad="din", cxFCom="din", cxFRet="pass";
 const CXF={din:"Dinheiro",cart:"Cartão/Pix",ale:"Alelo",fia:"Fiado"};
 const CXN=["Troco","Deb","Cre","Pix","Vou","Ale","Gav","Not"], CXI=["CL","AL","C6","A6"];
-function cxBlank(d){ return {data:d,troco:32,caderno:[],comandas:[],retiradas:[],deb:null,cre:null,pix:null,vou:null,ale:null,gav:null,not:null,CL:null,AL:null,C6:null,A6:null,obs:""}; }
+function cxBlank(d){ return {data:d,troco:532,caderno:[],comandas:[],retiradas:[],deb:null,cre:null,pix:null,vou:null,ale:null,gav:null,not:null,CL:null,AL:null,C6:null,A6:null,obs:""}; }
 const mstr=v=>v==null||v===""?"":String(Number(v).toFixed(2)).replace(".",",");
 function cxLoad(){ if(!$("cxData").value) $("cxData").value=today(); const d=$("cxData").value;
   cxCur={...cxBlank(d),...(cxDocs[d]||{})}; cxCur.caderno=[...(cxCur.caderno||[])]; cxCur.comandas=[...(cxCur.comandas||[])]; cxCur.retiradas=[...(cxCur.retiradas||[])];
