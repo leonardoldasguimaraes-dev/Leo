@@ -501,6 +501,8 @@ setRet("gelo");
 const COR={branca:"Branca",amarela:"Amarela"};
 const corDe=m=>m.cor||"branca";
 $("comCor").addEventListener("click",e=>{ const b=e.target.closest("[data-c]"); if(!b) return; cor=b.dataset.c; [...$("comCor").children].forEach(x=>x.setAttribute("aria-pressed",x===b)); $("comNum").value=proxComanda(); });
+/* mesma comanda = mesmo número e cor, aberta ou do mesmo dia (o bloco recomeça do 001) */
+function achaCom(c,n){ const d=dia(), k=parseInt(n,10); return movs.find(m=>m.tipo==="comanda"&&corDe(m)===c&&parseInt(m.numero,10)===k&&(m.status==="aberta"||m.data===d)); }
 function proxComanda(){ return ""; } // número da comanda sempre digitado à mão
 
 /* gravação rápida: a tela já mostra o lançamento na hora e a gravação termina em segundo plano.
@@ -544,7 +546,7 @@ $("comAbrirBtn").onclick=async ()=>{ const n=$("comNum").value.replace(/\D/g,"")
   if(!quem){ status("Toque em \"No caixa\" lá em cima e entre com seu login.","err"); abrirLogin(); return; }
   if(!n){ status("Digite o número da comanda.","err"); $("comNum").focus(); return; }
   if(!db){ status("Sem conexão com o app.","err"); return; }
-  const num=n.padStart(4,"0"), ja=movs.find(m=>m.tipo==="comanda"&&corDe(m)===cor&&parseInt(m.numero,10)===parseInt(n,10));
+  const num=n.padStart(4,"0"), ja=achaCom(cor,n);
   if(ja&&ja.status==="aberta"){ curId=ja.id; divSet(false); renderCom(); return; }
   if(ja){ status(`A comanda ${COR[cor].toLowerCase()} ${num} já foi fechada. Confira na lista.`,"err"); return; }
   const cancOk=(canceladas[cor]||[]).includes(parseInt(n,10)), bA=$("comAbrirBtn");
@@ -594,7 +596,7 @@ $("camOk").onclick=async ()=>{ const rows=[...$("camItens").querySelectorAll(".c
   try{ let c=comDoc();
     if(!(camAppend&&c)){ const n=$("camNum").value.replace(/\D/g,""); if(!n){ status("Digite o número da comanda.","err"); return; }
       cor=camCor; [...$("comCor").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.c===cor)); $("comNum").value=n;
-      const ja=movs.find(m=>m.tipo==="comanda"&&corDe(m)===cor&&parseInt(m.numero,10)===parseInt(n,10));
+      const ja=achaCom(cor,n);
       if(ja&&ja.status!=="aberta"){ status(`A comanda ${COR[cor].toLowerCase()} ${n.padStart(4,"0")} já foi fechada.`,"err"); return; }
       if(ja) curId=ja.id; else { const id=`com-${cor}-${n.padStart(4,"0")}-${Date.now()}`; await db.collection("mov").doc(id).set({tipo:"comanda",cor,numero:n.padStart(4,"0"),status:"aberta",itens:[],valor:0,forma:"",nome:"",data:dia(),quem:quemNome(),criadoEm:Date.now(),lidaPorFoto:true}); curId=id; }
       await new Promise(r=>setTimeout(r,300)); c=comDoc()||{itens:[]}; }
