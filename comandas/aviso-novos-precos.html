@@ -1,0 +1,56 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Novos preços</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff}
+body{font-family:Figtree,Arial,sans-serif;color:#16201B;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:10mm 10mm 8mm;display:flex;flex-direction:column;gap:7mm}
+header{background:#1F4D3A;color:#F3F5F1;border-radius:5mm;padding:6mm 8mm;display:flex;justify-content:space-between;align-items:center}
+header h1{font-family:"Bricolage Grotesque",Arial,sans-serif;font-weight:800;font-size:15mm;line-height:1;margin:0;letter-spacing:-.02em}
+header p{margin:1.5mm 0 0;font-size:4.6mm;opacity:.85;font-weight:600}
+header .tag{background:#C9821A;color:#fff;border-radius:3mm;padding:2.5mm 4.5mm;font-weight:800;font-size:5.4mm;text-align:center;line-height:1.1}
+.cols{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);gap:5mm;flex:1}
+.col{display:flex;flex-direction:column;gap:3.5mm}
+.box{border:0.5mm solid #D6DDD3;border-radius:4mm;padding:2.8mm 4.5mm 2.6mm;background:#fff}
+.box h2{font-family:"Bricolage Grotesque",Arial,sans-serif;font-size:6.4mm;margin:0 0 1.5mm;display:flex;align-items:center;gap:2.5mm;color:#1F4D3A}
+.box h2 .dot{width:3mm;height:3mm;border-radius:50%;background:#C9821A}
+.sub{font-size:3.4mm;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#5E6E62;margin:2.2mm 0 .6mm}
+.row{display:flex;align-items:baseline;gap:2mm;font-size:4.5mm;font-weight:600;padding:.5mm 0}
+.row .n{white-space:nowrap}
+.row .n small{font-size:3.4mm;color:#5E6E62;font-weight:600}
+.row .dots{flex:1;border-bottom:0.45mm dotted #9AA79D;transform:translateY(-1mm)}
+.row .p{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .p i{font-style:normal;font-size:3.4mm;font-weight:700;color:#5E6E62;margin-right:.8mm}
+.hl{background:#FFF4DE;border-color:#E7C88C}
+footer{display:flex;justify-content:space-between;align-items:center;font-size:4mm;font-weight:700;color:#1F4D3A;border-top:0.5mm solid #D6DDD3;padding-top:3mm}
+footer .pay span{display:inline-block;background:#E8ECE6;border-radius:999px;padding:1mm 3mm;margin-left:1.5mm;font-size:3.6mm}
+
+.big .row{font-size:8.6mm;padding:3mm 0}
+.big .row .n small{font-size:4.6mm}
+.big .sub{font-size:4.4mm;margin-top:3mm}
+.big h2{font-size:9mm;margin-bottom:2mm}
+.box.big{padding:6mm 8mm 5mm}
+.doses .row{font-size:7.4mm;padding:2.6mm 0}
+.lead{font-size:6.2mm;font-weight:700;color:#1F4D3A;text-align:center;margin:1mm 0}
+.thanks{margin-top:auto;text-align:center;font-family:"Bricolage Grotesque",Arial,sans-serif;font-weight:800;font-size:8mm;color:#1F4D3A}
+</style></head><body><div class="page">
+<header><div><h1>Bar Simpatia</h1><p>Aviso aos clientes · Novos preços</p></div><div class="tag">A partir de<br>segunda, 07/12</div></header>
+<p class="lead">A partir de segunda-feira, 07/12, valem os preços abaixo.</p>
+<section class="box hl big"><h2><span class="dot"></span>Cerveja</h2>
+ <div class="sub">Litrão (1 litro)</div>
+ <div class="row"><span class="n">Antarctica · Brahma · Skol</span><span class="dots"></span><span class="p"><i>R$</i>14,00</span></div>
+ <div class="sub">Garrafa 600 ml</div>
+ <div class="row"><span class="n">Antarctica · Brahma · Skol</span><span class="dots"></span><span class="p"><i>R$</i>12,00</span></div>
+ <div class="row"><span class="n">Budweiser</span><span class="dots"></span><span class="p"><i>R$</i>12,00</span></div>
+</section>
+<section class="box big doses"><h2><span class="dot"></span>Doses de pinga</h2>
+ <div class="row"><span class="n">Barril</span><span class="dots"></span><span class="p"><i>R$</i>3,00</span></div>
+ <div class="row"><span class="n">Salinas <small>(branca ou amarela)</small></span><span class="dots"></span><span class="p"><i>R$</i>3,00</span></div>
+ <div class="row"><span class="n">Canela · Carqueja · Jatobá</span><span class="dots"></span><span class="p"><i>R$</i>3,00</span></div>
+ <div class="row"><span class="n">Mel</span><span class="dots"></span><span class="p"><i>R$</i>4,00</span></div>
+ <div class="row"><span class="n">Especial <small>(branca ou amarela)</small></span><span class="dots"></span><span class="p"><i>R$</i>4,00</span></div>
+</section>
+<div class="thanks">Obrigado pela preferência!</div>
+<footer><span>Bar Simpatia · Volta Redonda</span><span class="pay">Aceitamos<span>Dinheiro</span><span>Débito</span><span>Crédito</span><span>Pix</span><span>Alelo</span></span></footer>
+</div></body></html>
