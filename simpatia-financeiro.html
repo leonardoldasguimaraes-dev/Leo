@@ -368,6 +368,9 @@ body.travado{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .actions{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
 .actions .r{display:flex;gap:8px;margin-left:auto}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+.maosep{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:14px;max-width:340px}
+.maosep>div{display:flex;justify-content:space-between;gap:12px}.maosep b{font-family:var(--mono)}
+.maosep .t{border-top:1px solid rgba(255,255,255,.35);padding-top:3px;font-weight:700}
 </style>
 
 <header class="top">
@@ -395,7 +398,7 @@ body.travado{position:fixed;left:0;right:0;width:100%;overflow:hidden}
     <div class="caixa">
       <div><span class="label">Entrou no cartão / Pix</span><span class="num" id="hCart">R$ 0,00</span><span class="mini">vai para a conta do restaurante</span></div>
       <div><span class="label">Entrou em dinheiro</span><span class="num" id="hDin">R$ 0,00</span><span class="mini" id="hDinEnt"></span></div>
-      <div class="mao"><span class="label">Dinheiro com você</span><span class="num" id="hMao">R$ 0,00</span><span class="mini" id="hMaoNote"></span></div>
+      <div class="mao"><span class="label">Dinheiro com você</span><span class="num" id="hMao">R$ 0,00</span><span class="mini" id="hMaoNote"></span><div class="maosep" id="hMaoSep"></div></div>
       <button class="sbtn" id="entBtn">Registrar dinheiro entregue</button>
       <div class="ultent" id="hUlt" hidden></div>
     </div>
@@ -2209,7 +2212,13 @@ function caixaInfo(){
   const entTot=entregas.reduce((t,e)=>t+e.valor,0), entMes=entregas.filter(e=>ymOf(e.data)===ym).reduce((t,e)=>t+e.valor,0);
   // contas do bar pagas com o dinheiro da mão também saem da mão
   const pagoDin=state.items.filter(it=>it.tipo!=="entrada"&&!it.pendente&&it.pago!==false&&it.pagoPor==="bar"&&it.pagamento==="Dinheiro").reduce((t,it)=>t+it.valor,0);
-  return {cart,din,mao:Math.round((dinTot-entTot-pagoDin)*100)/100,entMes,pagoDin};
+  // separado: o que sobrou dos meses anteriores (até o fim do mês passado) e o saldo deste mês (entrou em dinheiro − entregue − contas pagas em dinheiro)
+  const ini=ym+"-01", r2=v=>Math.round(v*100)/100; let ant=0, saiMes=0;
+  for(const it of state.items){ if(it.pendente||!it.data) continue; let v=0;
+    if(it.tipo==="entrada") v=isDin(it); else if(it.pago!==false&&it.pagoPor==="bar"&&it.pagamento==="Dinheiro") v=-it.valor; else continue;
+    if(it.data<ini) ant+=v; else if(ymOf(it.data)===ym&&v<0) saiMes-=v; }
+  for(const e of entregas){ if(e.data<ini) ant-=e.valor; else if(ymOf(e.data)===ym) saiMes+=e.valor; }
+  return {cart,din,mao:Math.round((dinTot-entTot-pagoDin)*100)/100,entMes,pagoDin,ant:r2(ant),saiMes:r2(saiMes)};
 }
 function renderCaixa(){
   const c=caixaInfo();
@@ -2218,6 +2227,9 @@ function renderCaixa(){
   const ult=[...entregas].sort((a,b)=>b.data.localeCompare(a.data)||(b.criadoEm||0)-(a.criadoEm||0))[0];
   $("hUlt").hidden=!ult; if(ult) $("hUlt").innerHTML=`Última entrega: <b>${brl.format(ult.valor)}</b> em ${ddmm(ult.data)}${ult.obs?` · ${esc(ult.obs)}`:""}`;
   const m=$("hMao"); m.classList.remove("ok","warn");
+  const [yy,mm]=state.ym.split("-").map(Number), NM=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  const sinal=v=>v<0?"− "+brl.format(-v):brl.format(v), tot=Math.round((c.ant+c.din-c.saiMes)*100)/100;
+  $("hMaoSep").innerHTML=`<div><span>Sobra até ${NM[(mm+10)%12]}</span><b>${sinal(c.ant)}</b></div><div><span>Entrou em ${NM[mm-1]}</span><b>+ ${brl.format(c.din)}</b></div><div><span>Saiu em ${NM[mm-1]} (entregas e contas)</span><b>− ${brl.format(c.saiMes)}</b></div><div class="t"><span>Fica com você</span><b>${sinal(tot)}</b></div>`;
   if(Math.abs(c.mao)<0.01){ m.textContent="Zerado ✓"; m.classList.add("ok"); $("hMaoNote").textContent="todo o dinheiro foi entregue"; }
   else if(c.mao>0){ m.textContent=brl.format(c.mao); $("hMaoNote").textContent="guardado com você até o depósito do fim do mês"; }
   else { m.textContent=brl.format(-c.mao); $("hMaoNote").textContent="entregue a mais do que o lançado nas vendas"; }
