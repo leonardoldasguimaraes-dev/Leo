@@ -115,6 +115,10 @@ body.adm .lista .item{grid-template-columns:auto 1fr auto auto}
 .qtres>div{display:flex;flex-wrap:wrap;gap:4px 14px}
 .qtres .qt{font-size:14px}.qtres .qt b{font-family:var(--mono);font-size:15px}
 .resumo b{font-family:var(--mono)}
+.garr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.garr .g{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--sunk);border-radius:10px;padding:6px 8px;font-size:14px}
+.garr .g b{font-family:var(--mono)}.garr .g.cheia{outline:2px solid var(--err,#c0392b)}
+.garr .g button{font-size:12px;padding:4px 8px;border-radius:8px}
 .lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:none;padding:0;cursor:pointer;width:100%;text-align:left}
 .lhead .seta{width:12px;height:12px;border-right:3px solid var(--muted);border-bottom:3px solid var(--muted);transform:rotate(-135deg);margin-right:6px;transition:transform .2s}
 .lhead[aria-expanded="false"] .seta{transform:rotate(45deg)}
@@ -213,6 +217,7 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
 <main class="wrap">
   <div class="banner err" id="diaAviso" hidden></div>
   <div class="banner" id="status" hidden></div>
+  <div class="banner err" id="garrAviso" hidden></div>
   <div class="banner" id="salvando" hidden style="position:fixed;right:12px;bottom:12px;z-index:50;padding:6px 12px;font-size:14px;opacity:.9">Salvando…</div>
 
   <section class="card ponto" id="ponto" hidden>
@@ -387,6 +392,7 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
     <p class="hint">Lançou errado? Avise o Léo. Correções e exclusões são feitas só por ele.</p>
     <div class="chips soadm" id="filtro" role="group" aria-label="Mostrar"><button type="button" class="chip" data-v="tudo" aria-pressed="true">Total do dia</button><button type="button" class="chip" data-v="com" aria-pressed="false">Comandas</button><button type="button" class="chip" data-v="bal" aria-pressed="false">Balcão</button><button type="button" class="chip" data-v="ret" aria-pressed="false">Retiradas</button><button type="button" class="chip" data-v="qb" aria-pressed="false">Quebras</button></div>
     <div class="resumo soadm" id="resumo"></div>
+    <div class="soadm"><p class="hint" style="margin:8px 0 0">Garrafas de pinga: doses vendidas desde que encheu (15 por garrafa). Encheu? Toque em "Enchi".</p><div class="garr" id="garr"></div></div>
     <div class="field soadm"><input id="busca" type="search" placeholder="Buscar: amarela 5, branca 12, Nei, Brahma…" autocomplete="off" aria-label="Buscar lançamento"></div>
     <div class="lista" id="lista"><div class="vazio">Carregando…</div></div>
   </div>
@@ -713,7 +719,21 @@ function renderRet(){ const d=dia(), R=movs.filter(m=>m.tipo==="retirada"&&m.dat
   $("retRelTit").textContent=d===hoje()?"Retiradas já lançadas hoje":`Retiradas já lançadas em ${d.slice(8)}/${d.slice(5,7)}`;
   $("retRelTot").textContent=R.length?`${R.length} · ${brl.format(R.reduce((t,m)=>t+(m.valor||0),0))}`:"";
   $("retRel").innerHTML=R.length?R.map(m=>{ const h=new Date(m.criadoEm||0); return `<div class="item"><span class="hora">${pad(h.getHours())}:${pad(h.getMinutes())}</span><span><span class="t">${RET[m.ret]||"Retirada"}${m.nome?` · ${esc(m.nome)}`:""}</span>${m.quem?`<br><span class="s">lançado por ${esc(m.quem)}</span>`:""}</span><span class="v">${brl.format(m.valor||0)}</span></div>`; }).join(""):`<div class="vazio">Nenhuma retirada lançada ainda.</div>`; }
-function render(){ try{ renderRet(); renderQb(); }catch(e){ console.error(e); } const adm=ADMIN(), eu=norm(quemNome()); const q=adm?$("busca").value.trim():""; resumo(); try{ renderFcx(); }catch(e){ console.error(e); }
+/* garrafas de pinga: cada garrafa cheia = 15 doses; conta o que vendeu desde a última vez que encheu (config/garrafas) */
+const GARRAFAS=["Barril","Salinas branca","Salinas amarela","Canela","Mel","Carqueja","Jatobá","Especial branca","Especial amarela"], DOSES_GARRAFA=15;
+let garrTs={};
+function garrContas(){ const r={}; GARRAFAS.forEach(g=>r[g]=0); const nG=GARRAFAS.map(g=>[g,norm(g)]);
+  for(const m of movs){ if(m.tipo!=="caderno"&&m.tipo!=="comanda") continue; const t=m.tipo==="comanda"?(m.fechadoEm||m.criadoEm||0):(m.criadoEm||0);
+    const its=m.tipo==="caderno"?String(m.desc||"").split(/\s*[,+]\s*/):(m.itens||[]).map(x=>x.d||"");
+    for(const d of its){ const mm=/^(\d+)x\s+(.*)$/.exec(String(d).trim()), n=mm?Number(mm[1]):1, nome=norm(mm?mm[2]:d).trim(); const g=nG.find(x=>x[1]===nome); if(g&&t>(garrTs[g[0]]||0)) r[g[0]]+=n; } }
+  return r; }
+function renderGarr(){ const c=garrContas(), cheias=GARRAFAS.filter(g=>garrTs[g]&&c[g]>=DOSES_GARRAFA);
+  $("garrAviso").hidden=!cheias.length; $("garrAviso").textContent=cheias.length?`Encher garrafa: ${cheias.join(", ")} (já vendeu ${DOSES_GARRAFA} doses)`:"";
+  $("garr").innerHTML=GARRAFAS.map(g=>garrTs[g]?`<div class="g${c[g]>=DOSES_GARRAFA?" cheia":""}"><span>${esc(g)} <b>${c[g]}/${DOSES_GARRAFA}</b></span><button type="button" class="btn" data-enchi="${esc(g)}">Enchi</button></div>`:`<div class="g"><span>${esc(g)} <b>—</b></span><button type="button" class="btn" data-enchi="${esc(g)}">Enchi</button></div>`).join(""); }
+$("garr").addEventListener("click",async e=>{ const b=e.target.closest("[data-enchi]"); if(!b||!db||!ADMIN()) return; const g=b.dataset.enchi;
+  if(!confirm(`Encheu a garrafa de ${g}? A contagem volta para 0.`)) return;
+  try{ await db.collection("config").doc("garrafas").set({ts:{...garrTs,[g]:Date.now()}}); status(`${g}: garrafa cheia, contagem zerada.`,"ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } });
+function render(){ try{ renderGarr(); }catch(e){ console.error(e); } try{ renderRet(); renderQb(); }catch(e){ console.error(e); } const adm=ADMIN(), eu=norm(quemNome()); const q=adm?$("busca").value.trim():""; resumo(); try{ renderFcx(); }catch(e){ console.error(e); }
   $("lhSec").hidden=!adm&&!eu;
   // visitante: só o que ele mesmo lançou hoje (abriu ou fechou)
   const meu=m=>!!eu&&(norm(m.quem||"")===eu||norm(m.fechadoPor||"")===eu);
@@ -855,7 +875,7 @@ setInterval(renderPonto,60000);
   const timer=setTimeout(()=>{ if(!db) { $("lista").innerHTML=`<div class="vazio">Não consegui conectar. Abra esta página pelo claude.ai, com a conta do bar.</div>`; } },10000);
   try{ db=await window.claude?.use?.("db"); }catch{ db=null; }
   if(!db){ clearTimeout(timer); $("lista").innerHTML=`<div class="vazio">Não consegui conectar. Abra esta página pelo claude.ai, com a conta do bar.</div>`; return; }
-  db.collection("config").onSnapshot(sn=>{ const cc=sn.docs.find(x=>x.id==="canceladas")?.data()||{}; canceladas={branca:(cc.branca||[]).map(Number),amarela:(cc.amarela||[]).map(Number)}; const bq=sn.docs.find(x=>x.id==="bloqueio"); bloqueados=(bq?.data()?.nomes||[]).map(n=>norm(n).trim()).filter(Boolean);
+  db.collection("config").onSnapshot(sn=>{ const cc=sn.docs.find(x=>x.id==="canceladas")?.data()||{}; canceladas={branca:(cc.branca||[]).map(Number),amarela:(cc.amarela||[]).map(Number)}; garrTs=sn.docs.find(x=>x.id==="garrafas")?.data()?.ts||{}; try{ renderGarr(); }catch{} const bq=sn.docs.find(x=>x.id==="bloqueio"); bloqueados=(bq?.data()?.nomes||[]).map(n=>norm(n).trim()).filter(Boolean);
     const d=sn.docs.find(x=>x.id==="logins"), v=d?d.data():{};
     const ant={...logins}; logins={v1:v.v1||"Visitante 1",v2:v.v2||"Visitante 2"};
     const q=quemNome(); if(q&&q!=="Leonardo"){ if(q===ant.v1&&q!==logins.v1) setQuem(logins.v1); else if(q===ant.v2&&q!==logins.v2) setQuem(logins.v2); else if(!lgNomes().includes(q)) setQuem(""); }
