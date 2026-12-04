@@ -136,7 +136,7 @@ body.adm .lista .item{grid-template-columns:auto 1fr auto auto}
 .admtop{display:flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:6px 6px 6px 12px;font-size:14px}
 .admtop input{border:0;border-radius:9px;padding:6px 6px;font-size:14px;font-weight:700;background:rgba(255,255,255,.85);color:#222}
 .admtop button{border:0;border-radius:9px;padding:8px 12px;font-weight:700;font-size:14px;background:rgba(0,0,0,.18);color:inherit;cursor:pointer}
-.btn.cam{background:color-mix(in srgb,var(--brand) 14%,var(--surface));color:var(--brand)}
+.btn.cam{background:color-mix(in srgb,var(--brand) 14%,var(--surface));color:var(--brand);display:block;width:auto;margin:22px 0 0 auto;padding:7px 12px;font-size:13px;font-weight:600;border-radius:10px}
 .cambox{display:flex;flex-direction:column;gap:12px}
 .camrow{display:grid;grid-template-columns:1fr 64px 96px 40px;gap:6px;align-items:center;background:var(--sunk);border-radius:12px;padding:6px 8px}
 .camrow select,.camrow input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:16px;width:100%;min-width:0}
@@ -267,7 +267,7 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
         <div class="field"><label for="comNum">Número da comanda</label><input id="comNum" class="m" inputmode="none" readonly placeholder="toque para digitar" autocomplete="off"></div>
         <div class="field"><label>&nbsp;</label><button type="button" class="btn primary" id="comAbrirBtn">Abrir comanda</button></div>
       </div>
-      <button type="button" class="btn cam" id="camBtn">📷 Ler comanda pela câmera</button>
+      <button type="button" class="btn cam" id="camBtn">📷 Ler pela câmera</button>
       <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
       <div class="field" id="comAbertasWrap" hidden><label>Comandas abertas (toque para continuar)</label><div class="chips" id="comAbertas"></div></div>
     </div>
@@ -293,7 +293,7 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
         <div class="sug" id="comSug" hidden></div>
         <div class="qtd" id="comQtd" hidden><span>Quantidade</span><button type="button" class="qb" id="comMenos" aria-label="Diminuir">−</button><b id="comQN">1</b><button type="button" class="qb" id="comMais" aria-label="Aumentar">+</button><span class="note" id="comQUn"></span></div>
         <button class="btn" type="submit" id="comAddBtn">+ Adicionar à comanda</button>
-        <button type="button" class="btn cam" id="camBtn2">📷 Ler itens pela câmera</button>
+        <button type="button" class="btn cam" id="camBtn2">📷 Ler pela câmera</button>
       </form>
       <div class="fecha">
         <div class="divtog"><button type="button" class="btn" id="divBtn">Dividir a conta</button></div>
