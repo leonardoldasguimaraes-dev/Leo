@@ -2217,7 +2217,8 @@ function caixaInfo(){
   for(const it of state.items){ if(it.pendente||!it.data) continue; let v=0;
     if(it.tipo==="entrada") v=isDin(it); else if(it.pago!==false&&it.pagoPor==="bar"&&it.pagamento==="Dinheiro") v=-it.valor; else continue;
     if(it.data<ini) ant+=v; else if(ymOf(it.data)===ym&&v<0) saiMes-=v; }
-  for(const e of entregas){ if(e.data<ini) ant-=e.valor; else if(ymOf(e.data)===ym) saiMes+=e.valor; }
+  // mesRef: entrega feita num mês com dinheiro do mês anterior (ex.: depósito de 01/12 com o dinheiro de novembro)
+  for(const e of entregas){ const em=e.mesRef||ymOf(e.data); if(em<ym) ant-=e.valor; else if(em===ym) saiMes+=e.valor; }
   return {cart,din,mao:Math.round((dinTot-entTot-pagoDin)*100)/100,entMes,pagoDin,ant:r2(ant),saiMes:r2(saiMes)};
 }
 function renderCaixa(){
@@ -2229,7 +2230,7 @@ function renderCaixa(){
   const m=$("hMao"); m.classList.remove("ok","warn");
   const [yy,mm]=state.ym.split("-").map(Number), NM=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
   const sinal=v=>v<0?"− "+brl.format(-v):brl.format(v), tot=Math.round((c.ant+c.din-c.saiMes)*100)/100;
-  $("hMaoSep").innerHTML=`<div><span>Sobra até ${NM[(mm+10)%12]}</span><b>${sinal(c.ant)}</b></div><div><span>Entrou em ${NM[mm-1]}</span><b>+ ${brl.format(c.din)}</b></div><div><span>Saiu em ${NM[mm-1]} (entregas e contas)</span><b>− ${brl.format(c.saiMes)}</b></div><div class="t"><span>Fica com você</span><b>${sinal(tot)}</b></div>`;
+  $("hMaoSep").innerHTML=`<div><span>Sobra até ${NM[(mm+10)%12]}</span><b>${sinal(c.ant)}</b></div><div><span>Entrou em ${NM[mm-1]}</span><b>+ ${brl.format(c.din)}</b></div><div><span>Saiu em ${NM[mm-1]} (entregas e contas)</span><b>− ${brl.format(c.saiMes)}</b></div><div><span>Dinheiro de ${NM[mm-1]} com você</span><b>${sinal(Math.round((c.din-c.saiMes)*100)/100)}</b></div><div class="t"><span>Fica com você</span><b>${sinal(tot)}</b></div>`;
   if(Math.abs(c.mao)<0.01){ m.textContent="Zerado ✓"; m.classList.add("ok"); $("hMaoNote").textContent="todo o dinheiro foi entregue"; }
   else if(c.mao>0){ m.textContent=brl.format(c.mao); $("hMaoNote").textContent="guardado com você até o depósito do fim do mês"; }
   else { m.textContent=brl.format(-c.mao); $("hMaoNote").textContent="entregue a mais do que o lançado nas vendas"; }
