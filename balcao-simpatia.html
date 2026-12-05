@@ -115,6 +115,8 @@ body.adm .lista .item{grid-template-columns:auto 1fr auto auto}
 .qtres>div{display:flex;flex-wrap:wrap;gap:4px 14px}
 .qtres .qt{font-size:14px}.qtres .qt b{font-family:var(--mono);font-size:15px}
 .resumo b{font-family:var(--mono)}
+.maqbtn{display:block;width:100%;margin:0 0 10px;padding:9px 12px;border:1px dashed var(--line);border-radius:12px;background:none;font-size:14px;cursor:pointer;color:inherit;text-align:left}
+.maqbtn.on{background:#b45309;color:#fff;border:0;font-weight:700;font-size:16px;padding:12px}
 .garr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
 .garr .g{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--sunk);border-radius:10px;padding:6px 8px;font-size:14px}
 .garr .g b{font-family:var(--mono)}.garr .g.cheia{outline:2px solid var(--err,#c0392b)}
@@ -218,6 +220,7 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
   <div class="banner err" id="diaAviso" hidden></div>
   <div class="banner" id="status" hidden></div>
   <div class="banner err" id="garrAviso" hidden></div>
+  <button type="button" class="maqbtn" id="maqBtn" aria-pressed="false">💳 Cartão na máquina do bar · trocar para a do restaurante</button>
   <div class="banner" id="salvando" hidden style="position:fixed;right:12px;bottom:12px;z-index:50;padding:6px 12px;font-size:14px;opacity:.9">Salvando…</div>
 
   <section class="card ponto" id="ponto" hidden>
@@ -526,12 +529,18 @@ function grava(id,d,create,oque){ const ant=pend.get(id); const p={d:{...(ant?.d
   const ref=db.collection("mov").doc(id); const pr=(p.create&&!srvMovs.some(m=>m.id===id))?ref.set(p.d):ref.update(d);
   return pr.then(()=>{ p.ok=true; pendInd(); setTimeout(()=>{ if(pend.get(id)===p){ pend.delete(id); telaJa(); } },8000); return true; })
     .catch(err=>{ if(pend.get(id)===p) pend.delete(id); telaJa(); pendInd(); status(`NÃO SALVOU: ${oque}. Sem internet? Lance de novo. (${err?.message||err?.code||"erro"})`,"err"); return false; }); }
+/* máquina do restaurante: quando a maquininha do bar (Sicoob) falha, o cartão/Pix passa na do restaurante.
+   Liga/desliga em config/maquina; cada venda no cartão lançada com ela ligada ganha maq:"rest" (soma junto, mas aparece separado) */
+const MAQF=["deb","cre","pix","vou","cart"]; let maqRest=false;
+const restDe=L=>L.filter(m=>m.maq==="rest"&&(m.tipo==="caderno"||(m.tipo==="comanda"&&m.status==="fechada"))).flatMap(m=>m.pagamentos?.length?m.pagamentos:[{f:m.forma,v:m.valor||0}]).filter(x=>MAQF.includes(x.f)).reduce((t,x)=>t+(x.v||0),0);
+function pintaMaq(){ const b=$("maqBtn"); if(b){ b.setAttribute("aria-pressed",maqRest); b.textContent=maqRest?"💳 Cartão na máquina do RESTAURANTE (toque para voltar à do bar)":"💳 Cartão na máquina do bar · trocar para a do restaurante"; b.classList.toggle("on",maqRest); } }
 async function lancar(doc,btn){
   const quem=quemNome();
   if(!quem){ status("Toque em \"No caixa\" lá em cima e entre com seu login.","err"); abrirLogin(); return false; }
   if(!db){ status("Sem conexão com o app. Confira a internet e abra de novo pelo claude.ai.","err"); return false; }
   const id=`m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;
   const oque=doc.tipo==="retirada"?`retirada ${doc.nome||""} ${brl.format(doc.valor||0)}`:doc.tipo==="quebra"?`quebra ${doc.qtd||1}x ${doc.desc}`:`venda ${doc.desc||""} ${brl.format(doc.valor||0)}`;
+  if(doc.tipo==="caderno"&&MAQF.includes(doc.forma)&&maqRest) doc={...doc,maq:"rest"};
   grava(id,{...doc,data:dia(),quem,criadoEm:Date.now()},true,oque);
   return true;
 }
@@ -654,14 +663,14 @@ $("divMenos").onclick=()=>{ divN=Math.max(2,divN-1); divMonta(); };
 $("comFechar").onclick=async ()=>{ const c=comDoc(); if(!c) return; const nome=$("comNome").value.trim();
   if(divOn){ const P=divPartes(), soma=Math.round(P.reduce((t,x)=>t+x.v,0)*100)/100;
     if(!P.every(x=>x.f&&x.v>0)||Math.abs(soma-(c.valor||0))>=0.005){ status("Confira os valores e o pagamento de cada pessoa.","err"); return; }
-    grava(c.id,{status:"fechada",forma:"div",pagamentos:P,nome:"",fechadoEm:Date.now(),fechadoPor:quemNome()},false,`fechar comanda ${COR[corDe(c)].toLowerCase()} ${c.numero}`); window.somFechar?.();
+    grava(c.id,{status:"fechada",forma:"div",pagamentos:P,nome:"",...(maqRest&&P.some(x=>MAQF.includes(x.f))?{maq:"rest"}:{}),fechadoEm:Date.now(),fechadoPor:quemNome()},false,`fechar comanda ${COR[corDe(c)].toLowerCase()} ${c.numero}`); window.somFechar?.();
     status(`Comanda ${COR[corDe(c)].toLowerCase()} ${c.numero} fechada dividida: ${P.map(x=>`${FORMA[x.f]} ${brl.format(x.v)}`).join(" + ")}.`,"ok"); curId=null; divSet(false); PK.com.limpa(); $("comNum").value=""; renderCom();
     return; }
   if(!forma){ status("Escolha como o cliente pagou.","err"); return; }
   if(!(c.valor>0)){ status("A comanda está vazia. Adicione os itens antes de fechar.","err"); return; }
   if(forma==="fia"&&!nome){ status("No fiado, escreva o nome de quem pegou.","err"); $("comNome").focus(); return; }
   if(forma==="fia"&&bloqueado(nome)){ status(`Fiado BLOQUEADO para ${nome}: a conta está em aberto. Receba em dinheiro, cartão ou Pix.`,"err"); try{ alert(`Fiado bloqueado para ${nome}.\nA conta dele está em aberto. Só libera depois do pagamento.\nReceba em dinheiro, cartão ou Pix.`); }catch{} $("comNome").focus(); return; }
-  grava(c.id,{status:"fechada",forma,nome:forma==="fia"?nome.slice(0,40):"",fechadoEm:Date.now(),fechadoPor:quemNome()},false,`fechar comanda ${COR[corDe(c)].toLowerCase()} ${c.numero}`); window.somFechar?.();
+  grava(c.id,{status:"fechada",forma,nome:forma==="fia"?nome.slice(0,40):"",...(maqRest&&MAQF.includes(forma)?{maq:"rest"}:{}),fechadoEm:Date.now(),fechadoPor:quemNome()},false,`fechar comanda ${COR[corDe(c)].toLowerCase()} ${c.numero}`); window.somFechar?.();
   status(`Comanda ${COR[corDe(c)].toLowerCase()} ${c.numero} fechada: ${brl.format(c.valor)} (${FORMA[forma]}).`,"ok"); curId=null; $("comNome").value=""; PK.com.limpa(); $("comNum").value=""; renderCom(); };
 
 /* quebra: produto + quantidade + motivo (o Claude passa para o estoque do Financeiro no fechamento) */
@@ -701,7 +710,7 @@ function resumo(){ const H=movs.filter(m=>m.data===dia()); const soma=f=>H.filte
   const sp=f=>P.filter(f).reduce((t,x)=>t+(x.v||0),0);
   const din=sp(x=>x.f==="din"), maq=sp(x=>["deb","cre","pix","vou","cart"].includes(x.f)), ale=sp(x=>x.f==="ale"), fia=sp(x=>x.f==="fia"), ret=soma(m=>m.tipo==="retirada");
   let h="";
-  if(filtro==="tudo") h=`<span>Vendido hoje: <b>${brl.format(din+maq+ale)}</b></span><span>Dinheiro <b>${brl.format(din)}</b></span><span>Cartão/Pix <b>${brl.format(maq)}</b></span>${ale?`<span>Alelo <b>${brl.format(ale)}</b></span>`:""}${fia?`<span>Fiado <b>${brl.format(fia)}</b></span>`:""}${ret?`<span>Retiradas <b>${brl.format(ret)}</b></span>`:""}`;
+  if(filtro==="tudo") h=`<span>Vendido hoje: <b>${brl.format(din+maq+ale)}</b></span><span>Dinheiro <b>${brl.format(din)}</b></span><span>Cartão/Pix <b>${brl.format(maq)}</b></span>${restDe(H)?`<span>· na máquina do restaurante <b>${brl.format(restDe(H))}</b></span>`:""}${ale?`<span>Alelo <b>${brl.format(ale)}</b></span>`:""}${fia?`<span>Fiado <b>${brl.format(fia)}</b></span>`:""}${ret?`<span>Retiradas <b>${brl.format(ret)}</b></span>`:""}`;
   if(filtro==="tudo"){ const its=H.filter(m=>m.tipo==="caderno"||(m.tipo==="comanda"&&m.status==="fechada")).flatMap(m=>m.tipo==="caderno"?[m.desc||""]:(m.itens||[]).map(x=>x.d));
     const q={}; for(const d of its){ const mm=/^(\d+)x\s+(.*)$/.exec(d), n=mm?Number(mm[1]):1, nome=norm(mm?mm[2]:d); for(const [k,re] of QTDRES) if(re.test(nome)){ q[k]=(q[k]||0)+n; break; } }
     const linha=g=>g.map(k=>`<span class="qt">${k} <b>${q[k]||0}</b></span>`).join("");
@@ -733,6 +742,9 @@ function renderGarr(){ const c=garrContas(), cheias=GARRAFAS.filter(g=>garrTs[g]
 $("garr").addEventListener("click",async e=>{ const b=e.target.closest("[data-enchi]"); if(!b||!db||!ADMIN()) return; const g=b.dataset.enchi;
   if(!confirm(`Encheu a garrafa de ${g}? A contagem volta para 0.`)) return;
   try{ await db.collection("config").doc("garrafas").set({ts:{...garrTs,[g]:Date.now()}}); status(`${g}: garrafa cheia, contagem zerada.`,"ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } });
+$("maqBtn").onclick=async()=>{ if(!db) return; if(!ADMIN()){ status("Só o Léo troca a máquina.","err"); return; } const novo=!maqRest;
+  if(!confirm(novo?"Passar a lançar o cartão/Pix na MÁQUINA DO RESTAURANTE?":"Voltar para a máquina do bar (Sicoob)?")) return;
+  try{ await db.collection("config").doc("maquina").set({rest:novo,em:Date.now(),por:quemNome()}); status(novo?"Agora o cartão/Pix fica marcado como máquina do restaurante.":"Voltou para a máquina do bar.","ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } };
 function render(){ try{ renderGarr(); }catch(e){ console.error(e); } try{ renderRet(); renderQb(); }catch(e){ console.error(e); } const adm=ADMIN(), eu=norm(quemNome()); const q=adm?$("busca").value.trim():""; resumo(); try{ renderFcx(); }catch(e){ console.error(e); }
   $("lhSec").hidden=!adm&&!eu;
   // visitante: só o que ele mesmo lançou hoje (abriu ou fechou)
@@ -800,12 +812,12 @@ function fcxCalc(dia){ const H=movs.filter(m=>m.data===dia);
   const partes=m=>m.pagamentos?.length?m.pagamentos:[{f:m.forma,v:m.valor||0}];
   const P=H.filter(m=>m.tipo==="caderno"||(m.tipo==="comanda"&&m.status==="fechada")).flatMap(partes), sp=f=>P.filter(x=>x.f===f).reduce((t,x)=>t+(x.v||0),0);
   const ret=H.filter(m=>m.tipo==="retirada"), retT=ret.reduce((t,m)=>t+(m.valor||0),0), ab=H.filter(m=>m.tipo==="comanda"&&m.status==="aberta");
-  const c={din:sp("din"),deb:sp("deb"),cre:sp("cre"),pix:sp("pix"),vou:sp("vou"),cart:sp("cart"),ale:sp("ale"),fia:sp("fia"),ret:retT,retL:ret,ab};
+  const c={rest:restDe(H),din:sp("din"),deb:sp("deb"),cre:sp("cre"),pix:sp("pix"),vou:sp("vou"),cart:sp("cart"),ale:sp("ale"),fia:sp("fia"),ret:retT,retL:ret,ab};
   c.esperado=c.din-c.ret; c.maq=c.deb+c.cre+c.pix+c.vou+c.cart; c.vendido=c.din+c.maq+c.ale; return c; }
 function renderFcx(){ if(!ADMIN()) return; const dia=$("fcxData").value||hoje(), c=fcxCalc(dia), f=brl.format;
   const linha=(l,v,cl="")=>`<div class="${cl}"><span>${l}</span><span>${v}</span></div>`;
   $("fcxLanc").innerHTML=linha("Vendido (sem fiado)",f(c.vendido),"tot")+linha("Dinheiro lançado",f(c.din))+linha(`Retiradas${c.retL.length?` (${c.retL.map(m=>(RET[m.ret]||"")+(m.nome?" "+esc(m.nome):"")).join(", ")})`:""}`,"− "+f(c.ret))+linha("Esperado na gaveta",f(c.esperado),"tot")+
-    linha("Débito lançado",f(c.deb))+linha("Crédito lançado",f(c.cre))+linha("Pix lançado",f(c.pix))+(c.vou?linha("Voucher lançado",f(c.vou)):"")+(c.cart?linha("Cartão/Pix (sem detalhe)",f(c.cart)):"")+(c.ale?linha("Alelo (Cielo)",f(c.ale)):"")+(c.fia?linha("Fiado (fora do caixa)",f(c.fia)):"")+
+    linha("Débito lançado",f(c.deb))+linha("Crédito lançado",f(c.cre))+linha("Pix lançado",f(c.pix))+(c.vou?linha("Voucher lançado",f(c.vou)):"")+(c.cart?linha("Cartão/Pix (sem detalhe)",f(c.cart)):"")+(c.rest?linha("↳ desse cartão/Pix, na máquina do restaurante",f(c.rest),"bad"):"")+(c.ale?linha("Alelo (Cielo)",f(c.ale)):"")+(c.fia?linha("Fiado (fora do caixa)",f(c.fia)):"")+
     (c.ab.length?`<div class="bad"><span>Comandas ainda abertas</span><span>${c.ab.map(m=>`${COR[corDe(m)]} ${esc(m.numero)}`).join(", ")}</span></div>`:"");
   const g=num($("fcxGav").value), S={deb:num($("fcxDeb").value),cre:num($("fcxCre").value),pix:num($("fcxPix").value),vou:num($("fcxVou").value)};
   const dif=(real,esp)=>{ const d=Math.round((real-esp)*100)/100; return Math.abs(d)<0.005?`<span class="ok">bateu ✓</span>`:`<span class="${d>0?"ok":"bad"}">${d>0?"sobrou":"faltou"} ${f(Math.abs(d))}</span>`; };
@@ -875,7 +887,7 @@ setInterval(renderPonto,60000);
   const timer=setTimeout(()=>{ if(!db) { $("lista").innerHTML=`<div class="vazio">Não consegui conectar. Abra esta página pelo claude.ai, com a conta do bar.</div>`; } },10000);
   try{ db=await window.claude?.use?.("db"); }catch{ db=null; }
   if(!db){ clearTimeout(timer); $("lista").innerHTML=`<div class="vazio">Não consegui conectar. Abra esta página pelo claude.ai, com a conta do bar.</div>`; return; }
-  db.collection("config").onSnapshot(sn=>{ const cc=sn.docs.find(x=>x.id==="canceladas")?.data()||{}; canceladas={branca:(cc.branca||[]).map(Number),amarela:(cc.amarela||[]).map(Number)}; garrTs=sn.docs.find(x=>x.id==="garrafas")?.data()?.ts||{}; try{ renderGarr(); }catch{} const bq=sn.docs.find(x=>x.id==="bloqueio"); bloqueados=(bq?.data()?.nomes||[]).map(n=>norm(n).trim()).filter(Boolean);
+  db.collection("config").onSnapshot(sn=>{ const cc=sn.docs.find(x=>x.id==="canceladas")?.data()||{}; canceladas={branca:(cc.branca||[]).map(Number),amarela:(cc.amarela||[]).map(Number)}; garrTs=sn.docs.find(x=>x.id==="garrafas")?.data()?.ts||{}; maqRest=!!sn.docs.find(x=>x.id==="maquina")?.data()?.rest; pintaMaq(); try{ renderGarr(); }catch{} const bq=sn.docs.find(x=>x.id==="bloqueio"); bloqueados=(bq?.data()?.nomes||[]).map(n=>norm(n).trim()).filter(Boolean);
     const d=sn.docs.find(x=>x.id==="logins"), v=d?d.data():{};
     const ant={...logins}; logins={v1:v.v1||"Visitante 1",v2:v.v2||"Visitante 2"};
     const q=quemNome(); if(q&&q!=="Leonardo"){ if(q===ant.v1&&q!==logins.v1) setQuem(logins.v1); else if(q===ant.v2&&q!==logins.v2) setQuem(logins.v2); else if(!lgNomes().includes(q)) setQuem(""); }
