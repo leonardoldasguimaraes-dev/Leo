@@ -812,7 +812,8 @@ function fcxCalc(dia){ const H=movs.filter(m=>m.data===dia);
   const partes=m=>m.pagamentos?.length?m.pagamentos:[{f:m.forma,v:m.valor||0}];
   const P=H.filter(m=>m.tipo==="caderno"||(m.tipo==="comanda"&&m.status==="fechada")).flatMap(partes), sp=f=>P.filter(x=>x.f===f).reduce((t,x)=>t+(x.v||0),0);
   const ret=H.filter(m=>m.tipo==="retirada"), retT=ret.reduce((t,m)=>t+(m.valor||0),0), ab=H.filter(m=>m.tipo==="comanda"&&m.status==="aberta");
-  const c={rest:restDe(H),din:sp("din"),deb:sp("deb"),cre:sp("cre"),pix:sp("pix"),vou:sp("vou"),cart:sp("cart"),ale:sp("ale"),fia:sp("fia"),ret:retT,retL:ret,ab};
+  const rk={}; H.filter(m=>m.maq==="rest"&&(m.tipo==="caderno"||(m.tipo==="comanda"&&m.status==="fechada"))).flatMap(partes).forEach(x=>{ rk[x.f]=(rk[x.f]||0)+(x.v||0); });
+  const c={rk,rest:restDe(H),din:sp("din"),deb:sp("deb"),cre:sp("cre"),pix:sp("pix"),vou:sp("vou"),cart:sp("cart"),ale:sp("ale"),fia:sp("fia"),ret:retT,retL:ret,ab};
   c.esperado=c.din-c.ret; c.maq=c.deb+c.cre+c.pix+c.vou+c.cart; c.vendido=c.din+c.maq+c.ale; return c; }
 function renderFcx(){ if(!ADMIN()) return; const dia=$("fcxData").value||hoje(), c=fcxCalc(dia), f=brl.format;
   const linha=(l,v,cl="")=>`<div class="${cl}"><span>${l}</span><span>${v}</span></div>`;
@@ -824,10 +825,11 @@ function renderFcx(){ if(!ADMIN()) return; const dia=$("fcxData").value||hoje(),
   let h="", t=[`*Caixa ${dia.slice(8)}/${dia.slice(5,7)}*`,`Vendido: ${f(c.vendido)}`,`Dinheiro: lançado ${f(c.din)} − retiradas ${f(c.ret)} = esperado ${f(c.esperado)}`];
   if(g!=null){ h+=linha(`Gaveta ${f(g)}`,dif(g,c.esperado)); t.push(`Gaveta ${f(g)}: ${g-c.esperado>=0?"sobrou":"faltou"} ${f(Math.abs(g-c.esperado))}`); }
   const anyS=Object.values(S).some(v=>v!=null);
-  if(anyS){ const sic=(S.deb||0)+(S.cre||0)+(S.pix||0)+(S.vou||0), lan=c.maq; h+=linha(`Sicoob ${f(sic)} × lançado ${f(lan)}`,dif(sic,lan));
-    for(const [k,l] of [["deb","Débito"],["cre","Crédito"],["pix","Pix"],["vou","Voucher"]]) if(S[k]!=null&&Math.abs(S[k]-c[k])>=0.005) h+=linha(`· ${l}: Sicoob ${f(S[k])} × lançado ${f(c[k])}`,dif(S[k],c[k]));
+  if(anyS){ const sic=(S.deb||0)+(S.cre||0)+(S.pix||0)+(S.vou||0), lan=c.maq-c.rest, lk=k=>c[k]-(c.rk[k]||0); h+=linha(`Sicoob ${f(sic)} × lançado${c.rest?" na máquina do bar":""} ${f(lan)}`,dif(sic,lan));
+    for(const [k,l] of [["deb","Débito"],["cre","Crédito"],["pix","Pix"],["vou","Voucher"]]) if(S[k]!=null&&Math.abs(S[k]-lk(k))>=0.005) h+=linha(`· ${l}: Sicoob ${f(S[k])} × lançado ${f(lk(k))}`,dif(S[k],lk(k)));
     t.push(`Sicoob ${f(sic)} (déb ${f(S.deb||0)}, créd ${f(S.cre||0)}, Pix ${f(S.pix||0)}${S.vou?`, voucher ${f(S.vou)}`:""}) × lançado ${f(lan)}`); }
-  if(g!=null&&anyS){ const sic=(S.deb||0)+(S.cre||0)+(S.pix||0)+(S.vou||0), real=g+c.ret+sic+c.ale; t.push(`Total que entrou no dia (gaveta + retiradas + Sicoob + Alelo): ${f(real)}`); if(Math.abs(real-c.vendido)>=0.01) t.push(`Lançado no Balcão: ${f(c.vendido)} → ${real>c.vendido?"vendido sem lançar":"lançado a mais"}: ${f(Math.abs(real-c.vendido))}`); }
+  if(c.rest) t.push(`Máquina do restaurante: ${f(c.rest)} (${["deb","cre","pix","vou","cart"].filter(k=>c.rk[k]).map(k=>`${{deb:"déb",cre:"créd",pix:"Pix",vou:"voucher",cart:"cartão"}[k]} ${f(c.rk[k])}`).join(", ")})`);
+  if(g!=null&&anyS){ const sic=(S.deb||0)+(S.cre||0)+(S.pix||0)+(S.vou||0), real=g+c.ret+sic+c.ale+c.rest; t.push(`Total que entrou no dia (gaveta + retiradas + Sicoob + Alelo${c.rest?" + máquina do restaurante":""}): ${f(real)}`); if(Math.abs(real-c.vendido)>=0.01) t.push(`Lançado no Balcão: ${f(c.vendido)} → ${real>c.vendido?"vendido sem lançar":"lançado a mais"}: ${f(Math.abs(real-c.vendido))}`); }
   if(c.ale) t.push(`Alelo: ${f(c.ale)}`); if(c.fia) t.push(`Fiado: ${f(c.fia)} (fora do caixa)`); if(c.retL.length) t.push(`Retiradas: ${c.retL.map(m=>`${RET[m.ret]||""} ${m.nome||""} ${f(m.valor)}`.trim()).join("; ")}`); { const Q=movs.filter(m=>m.tipo==="quebra"&&m.data===dia); if(Q.length) t.push(`Quebras: ${Q.map(m=>`${m.qtd||1}x ${m.desc} (${QBMOT[m.motivo]||"quebra"})`).join("; ")}`); } if(c.ab.length) t.push(`Abertas: ${c.ab.map(m=>`${COR[corDe(m)]} ${m.numero}`).join(", ")}`);
   $("fcxConf").innerHTML=h; fcxTxt=t.join("\n"); fcxStat(); }
 function fcxLoad(){ const d=fcxDocs[$("fcxData").value||hoje()]||{}; const fm=v=>v==null?"":Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2});
@@ -838,7 +840,7 @@ $("diaOntem").onclick=()=>{ const d=new Date(); d.setDate(d.getDate()-1); const 
 $("fcxData").addEventListener("change",fcxLoad);
 ["fcxGav","fcxDeb","fcxCre","fcxPix","fcxVou"].forEach(id=>$(id).addEventListener("input",renderFcx));
 $("fcxSalvar").onclick=async ()=>{ if(!ADMIN()||!db) return; const dia=$("fcxData").value||hoje(), c=fcxCalc(dia), b=$("fcxSalvar"); b.disabled=true;
-  try{ await db.collection("fechamentos").doc(dia).set({data:dia,gaveta:num($("fcxGav").value),sicoob:{deb:num($("fcxDeb").value),cre:num($("fcxCre").value),pix:num($("fcxPix").value),vou:num($("fcxVou").value)},lancado:{din:c.din,deb:c.deb,cre:c.cre,pix:c.pix,vou:c.vou,cart:c.cart,ale:c.ale,fia:c.fia,ret:c.ret,esperado:c.esperado},resumo:fcxTxt,em:Date.now(),por:"Leonardo"}); $("fcxDlgT").textContent=`Caixa de ${dia.slice(8)}/${dia.slice(5,7)} fechado ✓`; $("fcxDlgTxt").textContent=fcxTxt.replace(/\*/g,""); $("fcxEnvio").textContent="Enviando para o Simpatia Financeiro…"; $("fcxEnvio").className="note"; $("fcxDlg").showModal(); fcxStat(); avisaClaude(dia); }
+  try{ await db.collection("fechamentos").doc(dia).set({data:dia,gaveta:num($("fcxGav").value),sicoob:{deb:num($("fcxDeb").value),cre:num($("fcxCre").value),pix:num($("fcxPix").value),vou:num($("fcxVou").value)},lancado:{din:c.din,deb:c.deb,cre:c.cre,pix:c.pix,vou:c.vou,cart:c.cart,ale:c.ale,fia:c.fia,ret:c.ret,esperado:c.esperado,rest:c.rest,restForma:c.rk},resumo:fcxTxt,em:Date.now(),por:"Leonardo"}); $("fcxDlgT").textContent=`Caixa de ${dia.slice(8)}/${dia.slice(5,7)} fechado ✓`; $("fcxDlgTxt").textContent=fcxTxt.replace(/\*/g,""); $("fcxEnvio").textContent="Enviando para o Simpatia Financeiro…"; $("fcxEnvio").className="note"; $("fcxDlg").showModal(); fcxStat(); avisaClaude(dia); }
   catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } finally{ b.disabled=false; } };
 function fcxStat(){ const d=fcxDocs[$("fcxData").value||hoje()], e=$("fcxStatus"); if(!e) return; e.hidden=!d; if(d){ const h=new Date(d.em||0); e.textContent=`Dia fechado ✓ às ${pad(h.getHours())}:${pad(h.getMinutes())} de ${pad(h.getDate())}/${pad(h.getMonth()+1)}. Se mudar algo, salve de novo.`; } }
 /* ao salvar o fechamento, avisa a conversa do Claude (Claude Code) para lançar no Simpatia Financeiro */
