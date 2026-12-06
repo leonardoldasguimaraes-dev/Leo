@@ -767,7 +767,10 @@ $("maqBtn").onclick=async()=>{ if(!db) return; if(!ADMIN()){ status("Só o Léo 
   try{ await db.collection("config").doc("maquina").set({rest:novo,em:Date.now(),por:quemNome()}); status(novo?"Agora o cartão/Pix fica marcado como máquina do restaurante.":"Voltou para a máquina do bar.","ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } };
 /* cigarros do mostruário: config/cigarros = {base:{nome:maços}, em} (última conferência). Esperado = base − vendido/quebra depois disso.
    Abre sozinho a cada login; cada conferência fica salva em "conferencias" (diferenças = faltou/sobrou). */
-const CIGS=PRODUTOS.map(p=>p[0]).filter(n=>/^(Rothmans|Lucky|Kent|Marlboro|Dunhill)/.test(n));
+/* na ordem do mostruário (casa 1 está vazia), igual à contagem do Léo; o que não está no mostruário vai para o fim */
+const CIG_ORDEM=["Rothmans roxo","Rothmans azul","Rothmans vermelho","Rothmans prata","Rothmans London","Rothmans colorido","Rothmans verde","Lucky Strike vermelho (box)","Lucky Strike azul (box)","Rothmans Global vermelho","Rothmans Global azul","Kent azul","Kent prata","Kent vermelho","Marlboro Forest Breeze","Lucky Strike Fresh Double Ice","Lucky Strike Fresh Ice","Dunhill vermelho","Dunhill azul","Lucky Strike azul American","Lucky Strike vermelho Original","Dunhill dourado"];
+const CIGS=PRODUTOS.map(p=>p[0]).filter(n=>/^(Rothmans|Lucky|Kent|Marlboro|Dunhill)/.test(n)).sort((a,b)=>{ const i=x=>{ const k=CIG_ORDEM.indexOf(x); return k<0?999:k; }; return i(a)-i(b); });
+const CIG_CASA=n=>{ const k=CIG_ORDEM.indexOf(n); return k<0?"":k<6?k+2:k===6?"":k+1; };
 let cigCfg=null;
 function cigVendidos(){ const r={}; CIGS.forEach(c=>r[c]=0); if(!cigCfg) return r; const em=cigCfg.em||0, nC=CIGS.map(c=>[c,norm(c)]);
   for(const m of movs){ let t, its;
@@ -784,8 +787,8 @@ function renderCig(){ const b=$("cigBtn"); if(!b) return; if(!cigCfg||!quemNome(
   b.className="cigbtn"+(h<2?" ok":""); b.textContent=`🚬 Conferir cigarros · última conferência ${h<1?"há menos de 1 hora":`há ${Math.floor(h)} h`}${cigCfg.por?` (${cigCfg.por})`:""} · vendeu ${tot} maço${tot===1?"":"s"} desde então`; }
 function cigAbrir(){ if(!cigCfg||!db) return; const esp=cigEsperado(), adm=ADMIN(), v=cigVendidos();
   const lista=CIGS.filter(c=>c in esp);
-  $("cigSub").textContent=`Conte o mostruário e digite quantos maços tem de cada. Última conferência: ${new Date(cigCfg.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${cigCfg.por?` (${cigCfg.por})`:""}.`;
-  $("cigL").innerHTML=lista.map(c=>`<div class="cigr" data-c="${esc(c)}"><span>${esc(c)}<small>devia ter <b>${esp[c]}</b>${v[c]?` · vendeu ${v[c]}`:""}</small></span>${adm?`<input class="rep" type="text" inputmode="numeric" placeholder="+repus" aria-label="Repus ${esc(c)}">`:"<span></span>"}<input class="cnt" type="text" inputmode="numeric" aria-label="Contei ${esc(c)}"></div>`).join("");
+  $("cigSub").textContent=`Siga a ordem do mostruário (casa 1 vazia). Digite quantos maços tem de cada. Última conferência: ${new Date(cigCfg.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${cigCfg.por?` (${cigCfg.por})`:""}.`;
+  $("cigL").innerHTML=lista.map(c=>`<div class="cigr" data-c="${esc(c)}"><span>${CIG_CASA(c)?`<b>${CIG_CASA(c)}.</b> `:""}${esc(c)}<small>devia ter <b>${esp[c]}</b>${v[c]?` · vendeu ${v[c]}`:""}</small></span>${adm?`<input class="rep" type="text" inputmode="numeric" placeholder="+repus" aria-label="Repus ${esc(c)}">`:"<span></span>"}<input class="cnt" type="text" inputmode="numeric" aria-label="Contei ${esc(c)}"></div>`).join("");
   $("cigRes").textContent=""; const d=$("cigDlg"); if(!d.open) d.showModal(); }
 function cigLer(){ const esp=cigEsperado(), linhas=[]; let falta=null;
   $("cigL").querySelectorAll(".cigr").forEach(r=>{ const c=r.dataset.c, ci=r.querySelector(".cnt"), ri=r.querySelector(".rep");
