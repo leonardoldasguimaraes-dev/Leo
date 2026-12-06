@@ -247,6 +247,17 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
   </div>
 </dialog>
 
+<dialog id="cigRelDlg" class="fcxdlg">
+  <h2>Relatório dos cigarros</h2>
+  <pre id="cigRelTxt"></pre>
+  <div class="lgrow"><button type="button" class="btn" id="cigRelCopy">Copiar para WhatsApp</button><button type="button" class="btn" id="cigRelVolta">Voltar</button></div>
+  <button type="button" class="btn primary" id="cigRelOk" style="width:100%;margin-top:10px">Confirmar e salvar</button>
+</dialog>
+<dialog id="pergDlg" class="fcxdlg">
+  <h2 id="pergTxt" style="font-size:19px"></h2>
+  <div class="lgrow"><button type="button" class="btn" id="pergNao">Não</button><button type="button" class="btn primary" id="pergSim">Sim</button></div>
+</dialog>
+
 <main class="wrap">
   <div class="banner err" id="diaAviso" hidden></div>
   <div class="banner" id="status" hidden></div>
@@ -772,10 +783,10 @@ function renderGarr(){ const c=garrContas(), cheias=GARRAFAS.filter(g=>garrTs[g]
   $("garrAviso").hidden=!cheias.length; $("garrAviso").textContent=cheias.length?`Encher garrafa: ${cheias.join(", ")} (já vendeu ${DOSES_GARRAFA} doses)`:"";
   $("garr").innerHTML=GARRAFAS.map(g=>garrTs[g]?`<div class="g${c[g]>=DOSES_GARRAFA?" cheia":""}"><span>${esc(g)} <b>${c[g]}/${DOSES_GARRAFA}</b></span><button type="button" class="btn" data-enchi="${esc(g)}">Enchi</button></div>`:`<div class="g"><span>${esc(g)} <b>—</b></span><button type="button" class="btn" data-enchi="${esc(g)}">Enchi</button></div>`).join(""); }
 $("garr").addEventListener("click",async e=>{ const b=e.target.closest("[data-enchi]"); if(!b||!db||!ADMIN()) return; const g=b.dataset.enchi;
-  if(!confirm(`Encheu a garrafa de ${g}? A contagem volta para 0.`)) return;
+  if(!await perg(`Encheu a garrafa de ${g}? A contagem volta para 0.`)) return;
   try{ await db.collection("config").doc("garrafas").set({ts:{...garrTs,[g]:Date.now()}}); status(`${g}: garrafa cheia, contagem zerada.`,"ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } });
 $("maqBtn").onclick=async()=>{ if(!db) return; if(!ADMIN()){ status("Só o Léo troca a máquina.","err"); return; } const novo=!maqRest;
-  if(!confirm(novo?"Passar a lançar o cartão/Pix na MÁQUINA DO RESTAURANTE?":"Voltar para a máquina do bar (Sicoob)?")) return;
+  if(!await perg(novo?"Passar a lançar o cartão/Pix na MÁQUINA DO RESTAURANTE?":"Voltar para a máquina do bar (Sicoob)?")) return;
   try{ await db.collection("config").doc("maquina").set({rest:novo,em:Date.now(),por:quemNome()}); status(novo?"Agora o cartão/Pix fica marcado como máquina do restaurante.":"Voltou para a máquina do bar.","ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } };
 /* cigarros do mostruário: config/cigarros = {base:{nome:maços}, em} (última conferência). Esperado = base − vendido/quebra depois disso.
    Abre sozinho a cada login; cada conferência fica salva em "conferencias" (diferenças = faltou/sobrou). */
@@ -818,21 +829,34 @@ $("cigPadKeys").addEventListener("pointerdown",e=>{ const b=e.target.closest("[d
 $("cigPadX").addEventListener("pointerdown",e=>{ e.preventDefault(); if(cigIn){ cigIn.value=cigVal; $("cigL").dispatchEvent(new Event("input")); } cigPadFecha(); });
 function cigLer(){ const esp=cigEsperado(), linhas=[]; let falta=null;
   $("cigL").querySelectorAll(".cigr").forEach(r=>{ const c=r.dataset.c, ci=r.querySelector(".cnt"), ri=r.querySelector(".rep");
-    const cont=ci.value.trim()===""?null:Number(ci.value.replace(/\D/g,"")), rep=ri&&ri.value.trim()?Number(ri.value.replace(/\D/g,"")):0;
+    const cont=ci.value.trim()===""?((esp[c]||0)===0?0:null):Number(ci.value.replace(/\D/g,"")), rep=ri&&ri.value.trim()?Number(ri.value.replace(/\D/g,"")):0;
     if(cont===null){ falta=falta||c; r.classList.remove("dif"); return; }
     const e=(esp[c]||0)+rep, dif=cont-e; r.classList.toggle("dif",dif!==0); linhas.push({n:c,esperado:e,contado:cont,repus:rep,dif}); });
   return {linhas,falta}; }
 $("cigL").addEventListener("input",()=>{ const {linhas}=cigLer(), d=linhas.filter(x=>x.dif);
   $("cigRes").innerHTML=d.length?d.map(x=>`<b>${esc(x.n)}</b>: ${x.dif<0?`faltou ${-x.dif}`:`sobrou ${x.dif}`}`).join(" · "):""; });
 $("cigDepois").onclick=()=>{ cigPadFecha(); $("cigDlg").close(); };
-$("cigSalvar").onclick=async()=>{ if(!db) return; const {linhas,falta}=cigLer();
-  if(falta){ status(`Falta contar: ${falta}.`,"err"); return; }
-  const d=linhas.filter(x=>x.dif), msg=d.length?`Diferença:\n${d.map(x=>`${x.n}: ${x.dif<0?`faltou ${-x.dif}`:`sobrou ${x.dif}`}`).join("\n")}\n\nSalvar assim mesmo?`:"Tudo bateu. Salvar?";
-  if(!confirm(msg)) return; const em=Date.now(), por=quemNome(), base={...(cigCfg?.base||{})}; linhas.forEach(x=>base[x.n]=x.contado);
-  try{ await db.collection("conferencias").doc(`cig-${em}`).set({tipo:"cigarro",em,data:dia(),por,linhas,difs:d.length});
-    await db.collection("config").doc("cigarros").set({base,em,por}); cigPadFecha(); $("cigDlg").close();
+/* pergunta Sim/Não dentro da página (o confirm() do navegador não funciona aqui) */
+function perg(msg){ return new Promise(ok=>{ const d=$("pergDlg"); $("pergTxt").textContent=msg; const fim=v=>{ d.close(); $("pergSim").onclick=$("pergNao").onclick=null; ok(v); }; $("pergSim").onclick=()=>fim(true); $("pergNao").onclick=()=>fim(false); d.showModal(); }); }
+let cigPend=null;
+$("cigSalvar").onclick=()=>{ if(!db) return; const {linhas,falta}=cigLer();
+  if(falta){ $("cigRes").innerHTML=`<b style="color:#c0392b">Falta contar: ${esc(falta)}</b>`; const r=[...$("cigL").querySelectorAll(".cigr")].find(x=>x.dataset.c===falta); if(r) cigPadAbre(r.querySelector(".cnt")); return; }
+  cigPadFecha(); const d=linhas.filter(x=>x.dif), v=cigVendidos(), vend=CIGS.filter(c=>v[c]).map(c=>`${c}: ${v[c]}`), rep=linhas.filter(x=>x.repus);
+  const agora=new Date(), ini=new Date(cigCfg?.em||0), f=t=>t.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  const L=[`🚬 Conferência dos cigarros · ${f(agora)} · ${quemNome()}`,`Desde a última: ${f(ini)}${cigCfg?.por?` (${cigCfg.por})`:""}`,"",
+    d.length?`⚠️ DIFERENÇA:\n${d.map(x=>`${x.n}: ${x.dif<0?`FALTOU ${-x.dif}`:`sobrou ${x.dif}`} (devia ${x.esperado}, tem ${x.contado})`).join("\n")}`:"✅ Tudo bateu.","",
+    `Vendido no Balcão desde a última: ${vend.length?"\n"+vend.join("\n"):"nada"}`,
+    ...(rep.length?["",`Repus: ${rep.map(x=>`${x.n} +${x.repus}`).join(", ")}`]:[]),
+    "",`Total no mostruário: ${linhas.reduce((t,x)=>t+x.contado,0)} maços`];
+  cigPend={linhas,d,txt:L.join("\n")}; $("cigRelTxt").textContent=cigPend.txt; $("cigRelDlg").showModal(); };
+$("cigRelVolta").onclick=()=>$("cigRelDlg").close();
+$("cigRelCopy").onclick=async()=>{ const b=$("cigRelCopy"); try{ await navigator.clipboard.writeText(cigPend?.txt||""); b.textContent="Copiado!"; }catch{ b.textContent="Não copiou"; } setTimeout(()=>{ b.textContent="Copiar para WhatsApp"; },2000); };
+$("cigRelOk").onclick=async()=>{ if(!db||!cigPend) return; const {linhas,d}=cigPend; const b=$("cigRelOk"); b.disabled=true;
+  const em=Date.now(), por=quemNome(), base={...(cigCfg?.base||{})}; linhas.forEach(x=>base[x.n]=x.contado);
+  try{ await db.collection("conferencias").doc(`cig-${em}`).set({tipo:"cigarro",em,data:dia(),por,linhas,difs:d.length,relatorio:cigPend.txt});
+    await db.collection("config").doc("cigarros").set({base,em,por}); cigPadFecha(); $("cigRelDlg").close(); $("cigDlg").close(); b.disabled=false; cigPend=null;
     status(d.length?`Conferência salva com diferença em ${d.length} cigarro${d.length>1?"s":""}. O Léo vai ver.`:"Cigarros conferidos: tudo bateu.",d.length?"err":"ok"); }
-  catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } };
+  catch(err){ b.disabled=false; $("cigRelTxt").textContent="NÃO SALVOU: "+(err?.message||err?.code)+"\n\n"+cigPend.txt; } };
 $("cigBtn").onclick=cigAbrir;
 function render(){ try{ renderGarr(); renderCig(); }catch(e){ console.error(e); } try{ renderRet(); renderQb(); }catch(e){ console.error(e); } const adm=ADMIN(), eu=norm(quemNome()); const q=adm?$("busca").value.trim():""; resumo(); try{ renderFcx(); }catch(e){ console.error(e); }
   $("lhSec").hidden=!adm&&!eu;
