@@ -452,7 +452,7 @@ body.travado{position:fixed;left:0;right:0;width:100%;overflow:hidden}
     <div class="note">Valores em R$. * mês ainda aberto. Cada mês tem a sua coluna. Pagamento baixa primeiro o mês mais antigo; mês quitado fica "pago ✓". Toque no nome para abrir a conta da pessoa.</div>
     <div class="seg" id="fMes" hidden style="grid-template-columns:1fr 1fr" role="group" aria-label="Mês"><button type="button" data-mes="ant" aria-pressed="false" id="fMesAnt">Mês anterior</button><button type="button" data-mes="mes" aria-pressed="true" id="fMesAtu">Este mês</button></div>
     <div class="note" id="fMesNote" hidden></div>
-    <div class="chips"><button class="chip" id="fShowAll" aria-pressed="false">Mostrar também quem está em dia</button></div>
+    <div class="chips"><button class="chip" id="fShowAll" aria-pressed="false" hidden>Mostrar também quem está em dia</button></div>
     <button type="button" class="btn primary" id="fAvisoFunc" style="align-self:flex-start">Aviso para todos os funcionários</button>
     <div class="list" id="fList" hidden></div>
   </section>
@@ -1837,10 +1837,10 @@ function renderFiados(){
   const q=ckey($("fQ").value);
   $("fAvisoFunc").hidden = fGrupo!=="func"; $("fAnt").hidden = fGrupo==="func" || !fiaOwner;
   $("fCobBtn").textContent=`Calcular cobrança de ${ymLabel(ant).split(" ")[0]}`;
-  let rows=grp.filter(c=>fShowAll||tot(c)>0.009||c.fm.m[ym]).filter(c=>!q||c.key.includes(q)).sort((a,b)=>tot(b)-tot(a)||a.nome.localeCompare(b.nome));
+  let rows=grp.filter(c=>fShowAll||tot(c)>0.009||cols.some(k=>temM(c,k))).filter(c=>!q||c.key.includes(q)).sort((a,b)=>tot(b)-tot(a)||a.nome.localeCompare(b.nome));
   const cel=(c,k)=>{ if(!temM(c,k)) return `<td class="vz">—</td>`; const a=abM(c,k); return a<=0.009?`<td class="pg">pago ✓</td>`:`<td class="dev">${fR(a)}</td>`; };
   $("fTab").innerHTML=!rows.length?`<tbody><tr><td style="text-align:left;white-space:normal;cursor:default">${q?"Ninguém com esse nome.":"Ninguém devendo."}</td></tr></tbody>`:
-    `<thead><tr><th>Nome</th>${cols.map(k=>`<th>${nomeCol(k)}</th>`).join("")}<th>Deve</th></tr></thead><tbody>${rows.map(c=>`<tr data-ck="${esc(c.key)}"><td>${esc(c.nome)}</td>${cols.map(k=>cel(c,k)).join("")}<td class="${tot(c)>0.009?"dev tt":"pg"}">${tot(c)>0.009?fR(tot(c)):"em dia ✓"}</td></tr>`).join("")}</tbody>
+    `<thead><tr><th>Nome</th>${cols.map(k=>`<th>${nomeCol(k)}</th>`).join("")}<th>Deve</th></tr></thead><tbody>${rows.map(c=>`<tr data-ck="${esc(c.key)}"><td${tot(c)>0.009?"":' style="color:var(--pos);font-weight:700"'}>${esc(c.nome)}${tot(c)>0.009?"":" ✓"}</td>${cols.map(k=>cel(c,k)).join("")}<td class="${tot(c)>0.009?"dev tt":"pg"}">${tot(c)>0.009?fR(tot(c)):"em dia ✓"}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td>Total</td>${cols.map(k=>`<td>${fR(rows.reduce((t,c)=>t+abM(c,k),0))}</td>`).join("")}<td>${fR(rows.reduce((t,c)=>t+tot(c),0))}</td></tr></tfoot>`;
   if(fCobYm) renderCob(fCobYm);
   if(!$("scrim7").hidden) renderClient();
