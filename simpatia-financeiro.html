@@ -1882,7 +1882,7 @@ function fMesAbre(k,ym){ const c=fClients().find(x=>x.key===k); if(!c) return; c
   const it=c.hist.filter(f=>f.tipo!=="pagamento"&&ymOf(f.tipo==="acrescimo"&&f.ate?f.ate:f.data)===ym), pg=c.hist.filter(f=>f.tipo==="pagamento"&&f.mesRef===ym);
   $("fmLista").innerHTML=it.map(f=>`<div><span class="num">${ddmm(f.data)}</span><span>${esc(f.desc||(f.tipo==="acrescimo"?"Acréscimo":"Fiado"))}</span><span class="num">${brl.format(f.valor)}</span></div>`).join("")+pg.map(f=>`<div style="color:var(--pos)"><span class="num">${ddmm(f.data)}</span><span>Pagamento${f.forma?` · ${esc(f.forma)}`:""}</span><span class="num">−${brl.format(f.valor)}</span></div>`).join("");
   const tot=it.reduce((t,f)=>t+f.valor,0); $("fmResumo").innerHTML=`Fiado de ${mes}: <b>${brl.format(tot)}</b>${tot-ab>0.009?` · já pago ${brl.format(tot-ab)}`:""}<br>Falta: <b style="color:var(--neg)">${brl.format(ab)}</b>${cob-ab>0.009?` · para pagar: <b>${brl.format(cob)}</b>`:""}`;
-  $("fmVal").value=fmt2(cob); $("fmNote").textContent=""; $("fmDlg").showModal(); }
+  $("fmVal").value=""; $("fmNote").textContent=""; $("fmDlg").showModal(); }
 $("fmCancel").onclick=()=>$("fmDlg").close();
 $("fmAjusta").onclick=async()=>{ if(!db||!fMesSel) return; const v=parseMoney($("fmVal").value); if(!(v>=0)){ $("fmNote").textContent="Digite o valor certo do mês no campo acima."; return; }
   const {c,ym,ab}=fMesSel, d=Math.round((ab-v)*100)/100, mes=ymLabel(ym).split(" ")[0]; if(Math.abs(d)<0.01){ $("fmNote").textContent="O valor já é esse."; return; }
