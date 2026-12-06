@@ -215,6 +215,12 @@ body:not(.est) #estMain, body:not(.est) #estFab, body:not(.fia) #fiaMain, body:n
 .sw .row{position:relative;z-index:1;background:var(--surface);border-top:0;transition:transform .2s ease;touch-action:pan-y}
 .sw.drag .row{transition:none}
 .sw.open .row{transform:translateX(-104px)}
+.ftab td.cm{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.fmdlg{border:0;border-radius:var(--r);padding:18px;width:min(440px,calc(100vw - 32px));background:var(--surface);color:inherit}
+.fmdlg::backdrop{background:rgba(0,0,0,.45)}
+.fmdlg h3{margin:0 0 8px;font-size:20px}
+.fmlista{display:grid;gap:4px;max-height:40vh;overflow:auto;font-size:14px;outline:none}
+.fmlista div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
 .ftabw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .ftab{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
 .ftab th,.ftab td{padding:10px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
@@ -457,6 +463,16 @@ body.travado{position:fixed;left:0;right:0;width:100%;overflow:hidden}
     <div class="list" id="fList" hidden></div>
   </section>
 </main>
+
+<dialog id="fmDlg" class="fmdlg">
+  <h3 id="fmTit"></h3>
+  <div class="fmlista" id="fmLista"></div>
+  <div class="note" id="fmResumo" style="font-size:15px;margin:8px 0"></div>
+  <div class="field"><label for="fmVal">Valor pago</label><input id="fmVal" inputmode="decimal" autocomplete="off"></div>
+  <div class="field"><label for="fmForma">Como pagou</label><select id="fmForma"><option>Pix</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Transferência</option></select></div>
+  <div class="note" id="fmNote" style="color:var(--neg)"></div>
+  <div class="tools" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn" id="fmCancel">Cancelar</button><button type="button" class="btn primary" id="fmPago">Marcar como pago</button></div>
+</dialog>
 
 <main class="wrap" id="pnMain" style="margin-top:6px">
   <section class="sec"><div class="sechead"><h2>Como está o bar</h2><span class="note" id="pnData"></span></div>
@@ -1807,8 +1823,10 @@ function fClients(){
 /* fiado por mês: uma coluna por mês; pagamento baixa o mês mais antigo primeiro */
 const fR=v=>(Math.abs(v-Math.round(v))<0.005?Math.round(v).toLocaleString("pt-BR"):v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}));
 function fMeses(c){ const m={}; for(const f of c.hist){ if(f.tipo==="pagamento") continue; const k=ymOf(f.tipo==="acrescimo"&&f.ate?f.ate:f.data); m[k]=(m[k]||0)+f.valor; }
-  let pg=c.hist.filter(f=>f.tipo==="pagamento").reduce((t,f)=>t+f.valor,0); const ab={};
-  for(const k of Object.keys(m).sort()){ const b=Math.min(m[k],pg); pg-=b; ab[k]=Math.round((m[k]-b)*100)/100; }
+  const ab={...m}; let pg=0;
+  // pagamento marcado para um mês (mesRef) baixa aquele mês; o que sobrar, e os pagamentos sem mês, baixam o mais antigo
+  for(const f of c.hist){ if(f.tipo!=="pagamento") continue; if(f.mesRef&&ab[f.mesRef]!=null){ const b=Math.min(ab[f.mesRef],f.valor); ab[f.mesRef]-=b; pg+=f.valor-b; } else pg+=f.valor; }
+  for(const k of Object.keys(m).sort()){ const b=Math.min(ab[k],pg); pg-=b; ab[k]=Math.round((ab[k]-b)*100)/100; }
   return {m,ab,credito:Math.max(0,pg)}; }
 /* cobrança de um mês: compra aberta do mês + regra do prazo (se ainda não foi lançada para esse mês) */
 function fCobrar(c,ym){ const {m,ab}=fMeses(c), aberto=ab[ym]||0; if(aberto<=0.009) return 0;
@@ -1838,7 +1856,7 @@ function renderFiados(){
   $("fAvisoFunc").hidden = fGrupo!=="func"; $("fAnt").hidden = fGrupo==="func" || !fiaOwner;
   $("fCobBtn").textContent=`Calcular cobrança de ${ymLabel(ant).split(" ")[0]}`;
   let rows=grp.filter(c=>fShowAll||tot(c)>0.009||cols.some(k=>temM(c,k))).filter(c=>!q||c.key.includes(q)).sort((a,b)=>tot(b)-tot(a)||a.nome.localeCompare(b.nome));
-  const cel=(c,k)=>{ if(!temM(c,k)) return `<td class="vz">—</td>`; const a=abM(c,k); return a<=0.009?`<td class="pg">pago ✓</td>`:`<td class="dev">${fR(a)}</td>`; };
+  const cel=(c,k)=>{ if(!temM(c,k)) return `<td class="vz">—</td>`; const a=abM(c,k); return a<=0.009?`<td class="pg">pago ✓</td>`:`<td class="dev cm" data-cm="${k}">${fR(a)}</td>`; };
   $("fTab").innerHTML=!rows.length?`<tbody><tr><td style="text-align:left;white-space:normal;cursor:default">${q?"Ninguém com esse nome.":"Ninguém devendo."}</td></tr></tbody>`:
     `<thead><tr><th>Nome</th>${cols.map(k=>`<th>${nomeCol(k)}</th>`).join("")}<th>Deve</th></tr></thead><tbody>${rows.map(c=>`<tr data-ck="${esc(c.key)}"><td${tot(c)>0.009?"":' style="color:var(--pos);font-weight:700"'}>${esc(c.nome)}${tot(c)>0.009?"":" ✓"}</td>${cols.map(k=>cel(c,k)).join("")}<td class="${tot(c)>0.009?"dev tt":"pg"}">${tot(c)>0.009?fR(tot(c)):"em dia ✓"}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td>Total</td>${cols.map(k=>`<td>${fR(rows.reduce((t,c)=>t+abM(c,k),0))}</td>`).join("")}<td>${fR(rows.reduce((t,c)=>t+tot(c),0))}</td></tr></tfoot>`;
@@ -1856,7 +1874,23 @@ function renderCob(ymC){ const cs=fClients().filter(c=>fGrupo==="func"?funcK(c.k
   $("fCobCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); $("fCobCopy").textContent="Copiado!"; }catch{ $("fCobCopy").textContent="Não copiou"; } setTimeout(()=>{ const b=$("fCobCopy"); if(b) b.textContent="Copiar lista"; },2000); };
   $("fCobFecha").onclick=()=>{ fCobYm=null; $("fCob").hidden=true; }; }
 $("fCobBtn").onclick=()=>{ fCobYm=shiftYm(thisMonth(),-1); renderCob(fCobYm); $("fCob").scrollIntoView({behavior:"smooth",block:"start"}); };
-const fAbreCli=e=>{ if(e.target.closest("a")) return; const b=e.target.closest("[data-ck]"); if(!b) return; fOpenKey=b.dataset.ck; $("cCopyBox").innerHTML=""; $("cTelNote").dataset.msg=""; $("cTelNote").dataset.novo=""; $("cTelNote").dataset.quitou=""; renderClient(); $("scrim7").hidden=false; };
+/* tocar no valor de um mês: abre só aquele mês e deixa marcar como pago */
+let fMesSel=null;
+function fMesAbre(k,ym){ const c=fClients().find(x=>x.key===k); if(!c) return; const fm=fMeses(c), ab=fm.ab[ym]||0, cob=fCobrar(c,ym); fMesSel={c,ym,ab,cob};
+  const mes=ymLabel(ym).split(" ")[0]; $("fmTit").textContent=`${c.nome} · ${mes}`;
+  const it=c.hist.filter(f=>f.tipo!=="pagamento"&&ymOf(f.tipo==="acrescimo"&&f.ate?f.ate:f.data)===ym), pg=c.hist.filter(f=>f.tipo==="pagamento"&&f.mesRef===ym);
+  $("fmLista").innerHTML=it.map(f=>`<div><span class="num">${ddmm(f.data)}</span><span>${esc(f.desc||(f.tipo==="acrescimo"?"Acréscimo":"Fiado"))}</span><span class="num">${brl.format(f.valor)}</span></div>`).join("")+pg.map(f=>`<div style="color:var(--pos)"><span class="num">${ddmm(f.data)}</span><span>Pagamento${f.forma?` · ${esc(f.forma)}`:""}</span><span class="num">−${brl.format(f.valor)}</span></div>`).join("");
+  const tot=it.reduce((t,f)=>t+f.valor,0); $("fmResumo").innerHTML=`Fiado de ${mes}: <b>${brl.format(tot)}</b>${tot-ab>0.009?` · já pago ${brl.format(tot-ab)}`:""}<br>Falta: <b style="color:var(--neg)">${brl.format(ab)}</b>${cob-ab>0.009?` · para pagar: <b>${brl.format(cob)}</b>`:""}`;
+  $("fmVal").value=fmt2(cob); $("fmNote").textContent=""; $("fmDlg").showModal(); }
+$("fmCancel").onclick=()=>$("fmDlg").close();
+$("fmPago").onclick=async()=>{ if(!db||!fMesSel) return; const v=parseMoney($("fmVal").value); if(!(v>0)){ $("fmNote").textContent="Informe o valor pago."; return; }
+  const {c,ym,ab,cob}=fMesSel, b=$("fmPago"); b.disabled=true;
+  try{ const ex=Math.round((Math.min(v,cob)-ab)*100)/100, [yy,mm]=ym.split("-").map(Number), fimMes=`${ym}-${pad(new Date(yy,mm,0).getDate())}`;
+    if(ex>0.009) await db.collection("fiados").doc().set({cliente:c.nome,tipo:"acrescimo",valor:ex,base:ab,ate:fimMes,data:today(),pct:taxaK(c.key),desc:"Prazo de 30 dias",criadoEm:Date.now()-1});
+    await db.collection("fiados").doc().set({cliente:c.nome,tipo:"pagamento",valor:Math.round(v*100)/100,data:today(),forma:$("fmForma").value,mesRef:ym,desc:`Pagamento de ${ymLabel(ym).split(" ")[0]}`,criadoEm:Date.now()});
+    $("fmDlg").close(); showStatus(`${c.nome}: ${ymLabel(ym).split(" ")[0]} pago (${brl.format(v)}).`); setTimeout(()=>showStatus(""),4000); }
+  catch(err){ $("fmNote").textContent="Não salvou: "+(err?.message||err?.code); } finally{ b.disabled=false; } };
+const fAbreCli=e=>{ if(e.target.closest("a")) return; const cm=e.target.closest("[data-cm]"); if(cm&&cm.dataset.cm!=="antes"){ fMesAbre(cm.closest("[data-ck]").dataset.ck,cm.dataset.cm); return; } const b=e.target.closest("[data-ck]"); if(!b) return; fOpenKey=b.dataset.ck; $("cCopyBox").innerHTML=""; $("cTelNote").dataset.msg=""; $("cTelNote").dataset.novo=""; $("cTelNote").dataset.quitou=""; renderClient(); $("scrim7").hidden=false; };
 $("fTab").addEventListener("click",fAbreCli); $("fCob").addEventListener("click",fAbreCli);
 $("fMes").addEventListener("click", e=>{ const b=e.target.closest("[data-mes]"); if(!b) return; fMes=b.dataset.mes; renderFiados(); });
 function setFMode(m){
