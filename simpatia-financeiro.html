@@ -215,6 +215,25 @@ body:not(.est) #estMain, body:not(.est) #estFab, body:not(.fia) #fiaMain, body:n
 .sw .row{position:relative;z-index:1;background:var(--surface);border-top:0;transition:transform .2s ease;touch-action:pan-y}
 .sw.drag .row{transition:none}
 .sw.open .row{transform:translateX(-104px)}
+.ftabw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.ftab{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+.ftab th,.ftab td{padding:10px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+.ftab th{font-size:13px;font-weight:700;background:var(--sunk)}
+.ftab th:first-child,.ftab td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);max-width:120px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.ftab{font-size:14px}.ftab th,.ftab td{padding:9px 6px}}
+.ftab th:first-child{background:var(--sunk)}
+.ftab tbody tr{cursor:pointer}
+.ftab tbody tr:hover td{background:var(--sunk)}
+.ftab td.dev{color:var(--neg);font-weight:700}
+.ftab td.pg{color:var(--pos);font-size:13px}
+.ftab td.vz{color:var(--muted,#8a948d)}
+.ftab td.tt{font-weight:800}
+.ftab tfoot td{font-weight:800;background:var(--sunk);border-bottom:0}
+.ftab tfoot td:first-child{background:var(--sunk)}
+.ftab .cob{background:#ffd84a;color:#101418;font-weight:800}
+.fcob{border:2px solid var(--ink,#16201a);border-radius:var(--r);padding:14px;margin:4px 0 10px;background:var(--surface)}
+.fcob h3{margin:0 0 2px;font-size:20px}
+.fcob .big{display:inline-block;background:#ffd84a;color:#101418;font-weight:800;font-size:28px;padding:2px 10px;border-radius:8px;margin:6px 0 10px}
 .swdel{position:absolute;right:0;top:0;bottom:0;width:104px;border:0;background:var(--neg);color:#fff;font-weight:700;font-size:15px}
 .swdel.armed{background:#7F1D1D}
 .fiabtn{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
@@ -427,11 +446,15 @@ body.travado{position:fixed;left:0;right:0;width:100%;overflow:hidden}
     </div>
     <div class="field"><input id="fQ" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente" autocomplete="off"></div>
     <div class="seg" id="fGrupo" style="grid-template-columns:1fr 1fr" role="group" aria-label="Grupo"><button type="button" data-g="cli" aria-pressed="true">Fiado comum</button><button type="button" data-g="func" aria-pressed="false">Fiado funcionário</button></div>
-    <div class="seg" id="fMes" style="grid-template-columns:1fr 1fr" role="group" aria-label="Mês"><button type="button" data-mes="ant" aria-pressed="false" id="fMesAnt">Mês anterior</button><button type="button" data-mes="mes" aria-pressed="true" id="fMesAtu">Este mês</button></div>
-    <div class="note" id="fMesNote"></div>
-    <div class="chips"><button class="chip" id="fShowAll" aria-pressed="false">Mostrar também quem já pagou</button></div>
+    <button type="button" class="btn primary" id="fCobBtn" style="align-self:flex-start">Calcular cobrança</button>
+    <div id="fCob" hidden></div>
+    <div class="ftabw"><table class="ftab" id="fTab"></table></div>
+    <div class="note">Valores em R$. * mês ainda aberto. Cada mês tem a sua coluna. Pagamento baixa primeiro o mês mais antigo; mês quitado fica "pago ✓". Toque no nome para abrir a conta da pessoa.</div>
+    <div class="seg" id="fMes" hidden style="grid-template-columns:1fr 1fr" role="group" aria-label="Mês"><button type="button" data-mes="ant" aria-pressed="false" id="fMesAnt">Mês anterior</button><button type="button" data-mes="mes" aria-pressed="true" id="fMesAtu">Este mês</button></div>
+    <div class="note" id="fMesNote" hidden></div>
+    <div class="chips"><button class="chip" id="fShowAll" aria-pressed="false">Mostrar também quem está em dia</button></div>
     <button type="button" class="btn primary" id="fAvisoFunc" style="align-self:flex-start">Aviso para todos os funcionários</button>
-    <div class="list" id="fList"></div>
+    <div class="list" id="fList" hidden></div>
   </section>
 </main>
 
@@ -1781,38 +1804,60 @@ function fClients(){
     c.oldC=oldC; c.newC=newC; c.pagos=pg; c.oldRest=Math.max(0,oldC-pg); c.newRest=Math.max(0,newC-Math.max(0,pg-oldC)); }
   return [...map.values()];
 }
+/* fiado por mês: uma coluna por mês; pagamento baixa o mês mais antigo primeiro */
+const fR=v=>(Math.abs(v-Math.round(v))<0.005?Math.round(v).toLocaleString("pt-BR"):v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}));
+function fMeses(c){ const m={}; for(const f of c.hist){ if(f.tipo==="pagamento") continue; const k=ymOf(f.tipo==="acrescimo"&&f.ate?f.ate:f.data); m[k]=(m[k]||0)+f.valor; }
+  let pg=c.hist.filter(f=>f.tipo==="pagamento").reduce((t,f)=>t+f.valor,0); const ab={};
+  for(const k of Object.keys(m).sort()){ const b=Math.min(m[k],pg); pg-=b; ab[k]=Math.round((m[k]-b)*100)/100; }
+  return {m,ab,credito:Math.max(0,pg)}; }
+/* cobrança de um mês: compra aberta do mês + regra do prazo (se ainda não foi lançada para esse mês) */
+function fCobrar(c,ym){ const {m,ab}=fMeses(c), aberto=ab[ym]||0; if(aberto<=0.009) return 0;
+  const jaAcr=c.hist.some(f=>f.tipo==="acrescimo"&&ymOf(f.ate||f.data)===ym);
+  const tx=(isentoK(c.key)||jaAcr||ym+"-01"<ACR_INICIO)?0:taxaK(c.key);
+  return Math.round(aberto*(1+tx)*100)/100; }
+let fCobYm=null;
 function renderFiados(){
-  const cs=fClients(), devendo=cs.filter(c=>c.saldo>0.009), ym=thisMonth();
+  const cs=fClients(), ym=thisMonth(), ant=shiftYm(ym,-1);
   const isF=n=>funcK(ckey(n));
-  const total=devendo.filter(c=>!funcK(c.key)).reduce((s,c)=>s+c.saldo,0), ant=cs.filter(c=>!funcK(c.key)).reduce((s,c)=>s+Math.max(0,c.ant),0);
-  const rec=fiados.filter(f=>f.tipo==="pagamento"&&!isF(f.cliente)&&ymOf(f.data)===ym).reduce((s,f)=>s+f.valor,0);
-  const novos=fiados.filter(f=>f.tipo==="compra"&&!isF(f.cliente)&&ymOf(f.data)===ym).reduce((s,f)=>s+f.valor,0);
-  const funcTot=devendo.filter(c=>funcK(c.key)).reduce((s,c)=>s+c.saldo,0), funcMes=fiados.filter(f=>f.tipo==="compra"&&isF(f.cliente)&&ymOf(f.data)===ym).reduce((s,f)=>s+f.valor,0);
+  const grp=cs.filter(c=>fGrupo==="func"?funcK(c.key):!funcK(c.key)).map(c=>({...c,fm:fMeses(c)}));
+  let todos=[...new Set(grp.flatMap(c=>Object.keys(c.fm.m)).concat([ant,ym]))].sort().filter(k=>k<=ym);
+  const meses=todos.slice(-4), velhos=todos.slice(0,-4);
+  const abM=(c,k)=>k==="antes"?velhos.reduce((t,x)=>t+(c.fm.ab[x]||0),0):(c.fm.ab[k]||0);
+  const temM=(c,k)=>k==="antes"?velhos.some(x=>c.fm.m[x]):!!c.fm.m[k];
+  const cols=(velhos.length?["antes"]:[]).concat(meses);
+  const nomeCol=k=>k==="antes"?"Antes":(()=>{ const t=ymLabel(k,true); return t[0].toUpperCase()+t.slice(1)+(k===ym?"*":""); })();
+  const tot=c=>cols.reduce((t,k)=>t+abM(c,k),0);
   const tile=(l,v,c="")=>`<div class="tile"><span class="label">${l}</span><span class="v num"${c}>${v}</span></div>`;
-  $("fTiles").innerHTML=tile("Clientes: a receber",brl.format(total),total?' style="color:var(--neg)"':"")+tile(`${ymLabel(shiftYm(ym,-1),true)} (fechado): falta receber`,brl.format(cs.filter(c=>!funcK(c.key)).reduce((t,c)=>t+c.oldRest,0)))+tile(`Fiado de ${ymLabel(ym,true)} até hoje`,brl.format(novos))+tile(`Recebido em ${ymLabel(ym,true)}`,brl.format(rec),rec?' style="color:var(--pos)"':"")+
-    `<div class="tile" style="grid-column:1/-1"><span class="label">Envelope do fiado (dinheiro guardado)</span><span class="v num" style="color:var(--pos)">${brl.format(fiados.filter(f=>f.tipo==="pagamento"&&!isF(f.cliente)&&(!f.forma||f.forma==="Dinheiro")).reduce((t,f)=>t+f.valor,0))}</span><span class="note">Fiado pago em dinheiro: fica no envelope, separado do caixa. Pago no cartão ou Pix: ${brl.format(fiados.filter(f=>f.tipo==="pagamento"&&!isF(f.cliente)&&f.forma&&f.forma!=="Dinheiro").reduce((t,f)=>t+f.valor,0))}, que entra no caixa pela maquininha (marque em Vendas do dia, em "pagamento de fiado").</span></div>`+
-    `<div class="tile" style="grid-column:1/-1"><span class="label">Consumo de funcionários (controle)</span><span class="v num">${brl.format(funcTot)}</span><span class="note">Saiu do bar e é descontado no salário pelo restaurante. Não entra no a receber do bar. Consumo novo em ${ymLabel(ym,true)}: ${brl.format(funcMes)}.</span></div>`;
+  const somaG=k=>grp.reduce((t,c)=>t+abM(c,k),0);
+  const envDin=fiados.filter(f=>f.tipo==="pagamento"&&!isF(f.cliente)&&(!f.forma||f.forma==="Dinheiro")).reduce((t,f)=>t+f.valor,0);
+  $("fTiles").innerHTML=tile(fGrupo==="func"?"Funcionários: devem ao todo":"Clientes: devem ao todo",brl.format(grp.reduce((t,c)=>t+tot(c),0)),' style="color:var(--neg)"')+
+    tile(`${nomeCol(ant)} (fechado): falta receber`,brl.format(somaG(ant)))+tile(`${nomeCol(ym).replace("*","")} até hoje`,brl.format(somaG(ym)))+
+    (fGrupo==="func"?tile("Desconto no salário","pelo restaurante"):tile("Envelope do fiado (dinheiro)",brl.format(envDin),' style="color:var(--pos)"'));
   $("fCliList").innerHTML=cs.map(c=>`<option value="${esc(c.nome)}">`).join("");
-
   const q=ckey($("fQ").value);
   $("fAvisoFunc").hidden = fGrupo!=="func"; $("fAnt").hidden = fGrupo==="func" || !fiaOwner;
-  const mAnt=ymLabel(shiftYm(ym,-1)).split(" ")[0], mAtu=ymLabel(ym).split(" ")[0];
-  $("fMesAnt").textContent=`${mAnt[0].toUpperCase()+mAnt.slice(1)} (fechado)`; $("fMesAtu").textContent=`${mAtu[0].toUpperCase()+mAtu.slice(1)} (este mês)`;
-  [...$("fMes").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.mes===fMes));
-  const grp=cs.filter(c=>fGrupo==="func"?funcK(c.key):!funcK(c.key));
-  const somaAnt=grp.reduce((t,c)=>t+c.oldRest,0), somaAtu=grp.reduce((t,c)=>t+c.newC,0);
-  $("fMesNote").textContent = fMes==="ant" ? `Conta fechada até ${ddmm(addDays(ym+"-01",-1))}: falta receber ${brl.format(somaAnt)}. Pagamento abate primeiro este mês.` : `Fiado de ${mAtu} somado até hoje: ${brl.format(somaAtu)}. Fecha no fim do mês.`;
-  const amtOf=c=>fMes==="ant"?c.oldRest:c.newC;
-  let rows=grp.filter(c=>fMes==="ant"?(c.oldC>0.009&&(fShowAll||c.oldRest>0.009)):(c.newC>0.009)).filter(c=>!q||c.key.includes(q)).sort((a,b)=>amtOf(b)-amtOf(a)||a.nome.localeCompare(b.nome));
-  if(!cs.length){ $("fList").innerHTML=`<div class="empty"><strong>Nenhum fiado lançado</strong>Comece pelos fiados do mês anterior: toque em <b>+ Fiado do mês anterior</b> e lance o total que cada cliente deve. Depois use <b>+ Novo fiado</b> no dia a dia.</div>`; return; }
-  if(!rows.length){ $("fList").innerHTML=`<div class="empty"><strong>${q?"Ninguém com esse nome":fMes==="ant"?"Nada a receber do mês anterior":"Nenhum fiado lançado este mês"}</strong>${q?"":fMes==="ant"?"Todos pagaram o mês fechado.":"Toque em <b>+ Novo fiado</b> para lançar."}</div>`; return; }
-  $("fList").innerHTML=rows.map(c=>{ const dias=c.aberto?dayDiff(c.aberto,today()):0, st=c.saldo<=0.009?"ok":(c.ant-c.hist.filter(f=>f.tipo==="pagamento"&&f.data>=thisMonth()+"-01").reduce((t,f)=>t+f.valor,0))>0.009?"red":dias>15?"amb":"gray";
-    const lbl={ok:"Pago",red:"Do mês anterior",amb:`${dias} dias`,gray:"Este mês"}[st];
-    return `<div class="sw" data-sw="${esc(c.key)}"><button type="button" class="swdel" data-swdel="${esc(c.key)}">Excluir</button><button class="row" data-ck="${esc(c.key)}"><span class="stripe" style="background:${st==="red"?"var(--neg)":st==="amb"?"var(--accent)":st==="ok"?"var(--pos)":"var(--line)"}"></span>
-    <span class="main"><span class="t">${esc(c.nome)}${funcK(c.key)?` <span class="badge b-gray">Funcionário</span>`:""}</span><span class="s">${c.aberto?`<span>devendo desde ${ddmm(c.aberto)}</span>`:""}${telOk(telOf(c.key))?`<span>· ${fmtTel(telOf(c.key))}</span>`:""}<span>· último mov. ${ddmm(c.ult)}</span></span></span>
-    <span class="amt"><span class="num" style="color:${amtOf(c)>0.009?"var(--neg)":"var(--pos)"}">${brl.format(amtOf(c))}</span><br>${fMes==="ant"?(c.oldRest>0.009?`<span class="badge b-red">A receber</span>${c.oldRest<c.oldC-0.009?`<br><span class="note">pagou ${brl.format(c.oldC-c.oldRest)}</span>`:""}`:`<span class="badge b-ok">Pago</span>`):`<span class="badge b-gray">Em aberto</span>`}${!isentoK(c.key)&&!funcK(c.key)&&liberacao(c).pode<=0.009?`<br><span class="badge b-red" style="margin-top:3px;display:inline-block">Sem fiado novo</span>`:""}</span></button></div>`; }).join("");
+  $("fCobBtn").textContent=`Calcular cobrança de ${ymLabel(ant).split(" ")[0]}`;
+  let rows=grp.filter(c=>fShowAll||tot(c)>0.009||c.fm.m[ym]).filter(c=>!q||c.key.includes(q)).sort((a,b)=>tot(b)-tot(a)||a.nome.localeCompare(b.nome));
+  const cel=(c,k)=>{ if(!temM(c,k)) return `<td class="vz">—</td>`; const a=abM(c,k); return a<=0.009?`<td class="pg">pago ✓</td>`:`<td class="dev">${fR(a)}</td>`; };
+  $("fTab").innerHTML=!rows.length?`<tbody><tr><td style="text-align:left;white-space:normal;cursor:default">${q?"Ninguém com esse nome.":"Ninguém devendo."}</td></tr></tbody>`:
+    `<thead><tr><th>Nome</th>${cols.map(k=>`<th>${nomeCol(k)}</th>`).join("")}<th>Deve</th></tr></thead><tbody>${rows.map(c=>`<tr data-ck="${esc(c.key)}"><td>${esc(c.nome)}</td>${cols.map(k=>cel(c,k)).join("")}<td class="${tot(c)>0.009?"dev tt":"pg"}">${tot(c)>0.009?fR(tot(c)):"em dia ✓"}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Total</td>${cols.map(k=>`<td>${fR(rows.reduce((t,c)=>t+abM(c,k),0))}</td>`).join("")}<td>${fR(rows.reduce((t,c)=>t+tot(c),0))}</td></tr></tfoot>`;
+  if(fCobYm) renderCob(fCobYm);
   if(!$("scrim7").hidden) renderClient();
 }
+function renderCob(ymC){ const cs=fClients().filter(c=>fGrupo==="func"?funcK(c.key):!funcK(c.key)), func=fGrupo==="func";
+  const L=cs.map(c=>{ const fm=fMeses(c), v=fCobrar(c,ymC), outros=Object.keys(fm.ab).filter(k=>k<ymC).reduce((t,k)=>t+fm.ab[k],0); return {c,base:fm.ab[ymC]||0,v,outros}; }).filter(x=>x.v>0.009).sort((a,b)=>b.v-a.v);
+  const mes=ymLabel(ymC).split(" ")[0], tot=L.reduce((t,x)=>t+x.v,0);
+  const txt=[`Fiado de ${mes} · ${func?"descontar no salário":"cobrar até dia 10"}`,...L.map(x=>`${x.c.nome}: ${brl.format(x.v)}`),`Total: ${brl.format(tot)}`].join("\n");
+  $("fCob").innerHTML=`<div class="fcob"><h3>${func?"Descontar no salário":"Cobrar"}: ${mes}</h3><div class="note">Só o fiado de ${mes} que ainda está aberto${func?"":". Vence dia 10"}.</div><div class="big">${brl.format(tot)}</div>
+    ${L.length?`<div class="ftabw"><table class="ftab"><thead><tr><th>Nome</th><th>Fiado de ${mes}</th><th class="cob">${func?"Descontar":"Cobrar"}</th><th>Meses antes</th><th></th></tr></thead><tbody>${L.map(x=>{ const tel=telOf(x.c.key); return `<tr data-ck="${esc(x.c.key)}"><td>${esc(x.c.nome)}</td><td>${fR(x.base)}</td><td class="cob">${fR(x.v)}</td><td class="${x.outros>0.009?"dev":"vz"}">${x.outros>0.009?fR(x.outros):"—"}</td><td>${telOk(tel)&&!func?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(`${saudacao()}, meu amigo!\nFechei sua continha de ${mes} aqui: ${brl.format(x.v)}.\nVence dia 10. Obrigado, boa semana e fica com Deus!`)}">WhatsApp</a>`:""}</td></tr>`; }).join("")}</tbody></table></div>`:`<div class="note">Ninguém devendo ${mes}.</div>`}
+    <div class="tools" style="margin-top:10px"><button type="button" class="btn" id="fCobCopy">Copiar lista</button><button type="button" class="btn" id="fCobFecha">Fechar</button></div></div>`;
+  $("fCob").hidden=false;
+  $("fCobCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); $("fCobCopy").textContent="Copiado!"; }catch{ $("fCobCopy").textContent="Não copiou"; } setTimeout(()=>{ const b=$("fCobCopy"); if(b) b.textContent="Copiar lista"; },2000); };
+  $("fCobFecha").onclick=()=>{ fCobYm=null; $("fCob").hidden=true; }; }
+$("fCobBtn").onclick=()=>{ fCobYm=shiftYm(thisMonth(),-1); renderCob(fCobYm); $("fCob").scrollIntoView({behavior:"smooth",block:"start"}); };
+const fAbreCli=e=>{ if(e.target.closest("a")) return; const b=e.target.closest("[data-ck]"); if(!b) return; fOpenKey=b.dataset.ck; $("cCopyBox").innerHTML=""; $("cTelNote").dataset.msg=""; $("cTelNote").dataset.novo=""; $("cTelNote").dataset.quitou=""; renderClient(); $("scrim7").hidden=false; };
+$("fTab").addEventListener("click",fAbreCli); $("fCob").addEventListener("click",fAbreCli);
 $("fMes").addEventListener("click", e=>{ const b=e.target.closest("[data-mes]"); if(!b) return; fMes=b.dataset.mes; renderFiados(); });
 function setFMode(m){
   fMode=m; [...$("fSeg").children].forEach(b=>b.setAttribute("aria-pressed", b.dataset.m===m));
