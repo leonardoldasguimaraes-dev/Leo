@@ -1,0 +1,105 @@
+<title>Fiado por mês</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: livro de fiado do bar
+   IDEA a folha do caderno de fiado, uma coluna por mês
+   PICTURE a própria tabela nomes x meses, com o mês a cobrar em destaque
+   COLOUR branco, tinta #101418, amarelo #ffd84a só no valor a cobrar, verde pago, vermelho devendo
+   TYPE Manrope 800 + Manrope
+   LAYOUT título curto, botão grande, tabela larga; no celular a tabela rola de lado só dentro dela */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5d6670,#9aa4ae);--line:light-dark(#e3e6ea,#2a3138);--soft:light-dark(#f5f6f8,#182027);--yel:#ffd84a;--yelink:#101418;--neg:light-dark(#c0271b,#ff7a6e);--pos:light-dark(#1d7a3e,#6fd394)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 18px;max-width:62ch}
+.esb{display:inline-block;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-bottom:12px;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{font:600 15px Manrope,sans-serif;padding:10px 16px;border:0;background:transparent;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.go{font:800 16px Manrope,sans-serif;padding:12px 18px;border-radius:12px;border:0;background:var(--yel);color:var(--yelink);cursor:pointer;min-height:44px}
+.go:hover{filter:brightness(.95)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-size:14px;font-weight:700;background:var(--soft)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+th:first-child{background:var(--soft)}
+td:first-child{font-weight:700}
+td.dev{color:var(--neg);font-weight:700}
+td.pg{color:var(--pos);font-size:14px}
+td.vz{color:var(--mut)}
+td.cur{background:color-mix(in srgb,var(--soft) 60%,transparent)}
+th.cob,td.cob{background:var(--yel);color:var(--yelink);font-weight:800}
+tr.tot td{font-weight:800;border-bottom:0;background:var(--soft)}
+tr.tot td:first-child{background:var(--soft)}
+tr.det td{white-space:normal;text-align:left;background:var(--soft);font-size:14px}
+tr.det td:first-child{position:static}
+.li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px}
+.li .m{font-weight:800;grid-column:1/-1;margin-top:6px}
+.li span:nth-child(3n){text-align:right;white-space:nowrap}
+tr.r{cursor:pointer}tr.r:hover td{background:var(--soft)}
+.tag{font-size:12px;font-weight:700;color:var(--mut);margin-left:6px}
+.res{margin-top:18px;border:2px solid var(--ink);border-radius:14px;padding:16px}
+.res h2{font-size:24px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
+.big{display:inline-block;background:var(--yel);color:var(--yelink);font-weight:800;font-size:clamp(28px,5vw,40px);padding:2px 12px;border-radius:8px;margin:6px 0 10px}
+.note{color:var(--mut);font-size:14px}
+.como{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:14px;margin-top:22px}
+.como div{border-top:2px solid var(--ink);padding-top:8px}
+.como b{display:block}
+@media(max-width:600px){th,td{padding:8px 8px;font-size:14px}}
+</style>
+<div class="band">
+  <span class="esb">Esboço com os fiados de hoje, 06/12. Nada aqui muda o Financeiro.</span>
+  <h1>Fiado por mês</h1>
+  <p class="sub">Cada mês tem a sua coluna. O pagamento baixa primeiro o mês mais antigo. Mês quitado fica verde e não volta a somar.</p>
+  <div class="bar">
+    <div class="seg" id="grp"><button type="button" data-g="cli" aria-pressed="true">Clientes</button><button type="button" data-g="func" aria-pressed="false">Funcionários</button></div>
+    <button type="button" class="go" id="calc">Calcular cobrança de novembro</button>
+  </div>
+  <div class="scroll"><table id="tb"></table></div>
+  <p class="note">Toque no nome para ver o que a pessoa pegou em cada mês.</p>
+  <div class="res" id="res" hidden></div>
+  <div class="como">
+    <div><b>Durante o mês</b>Cada fiado novo cai na coluna do mês corrente. Não mistura com o mês que passou.</div>
+    <div><b>Dia 1º</b>Você aperta "Calcular cobrança": sai o valor de cada um só do mês que fechou, pronto para mandar no WhatsApp.</div>
+    <div><b>Até dia 10</b>Recebeu? Lança o pagamento: a coluna daquele mês fica verde e some da conta.</div>
+  </div>
+</div>
+<script>
+{
+const E=[["Alex","2026-10-31","c",373,"Fiado de outubro de 2026"],["Antonio Kant","2026-10-31","c",673,"Fiado de outubro de 2026"],["Beth","2026-10-31","c",177,"Saldo anterior (funcionário)"],["Beth","2026-11-09","c",13,"Consumo de novembro (até 09/11)"],["Beth","2026-11-09","p",177,"Outubro descontado no salário"],["Beth","2026-11-14","c",27.5,"Comanda amarela 0131: Antarctica litro (R$13), Lucky Strike "],["Beth","2026-11-25","c",13,"Comanda branca 0334: Brahma litro (R$13)"],["Beth","2026-11-28","c",24,"Comanda branca 0415: Antarctica litro (R$13), Antarctica 600"],["Beth","2026-12-03","c",10,"Comanda amarela 0045: Brahma latão 473 (R$10)"],["Beth","2026-12-04","c",13,"Comanda branca 0082: Antarctica litro (R$13)"],["Catião","2026-11-10","c",13,"Comanda 0022 (fiado comum, 10/11): 1 Antarctica litro (R$13)"],["Catião","2026-11-13","c",48,"Comanda amarela 0101: 2 Antarctica litro (R$26) + R$22 escri"],["Catião","2026-11-13","c",33,""],["Catião","2026-11-24","c",13,"Comanda branca 0312: Antarctica litro (R$13)"],["Catião","2026-11-25","c",26,"Comanda branca 0341: 2 Antarctica litro (R$26)"],["Catião","2026-11-30","c",20,"Comanda branca 0425: Antarctica litro (R$13), 6 sambiquira ("],["Denise","2026-10-31","c",105,"Fiado de outubro de 2026"],["Denise","2026-11-09","c",124,"Fiado de novembro (até 09/11)"],["Denise","2026-11-18","c",27,"Comanda branca 0183: Skol litro (R$13), dose barril (R$3), R"],["Denise","2026-11-20","c",72.5,"Comanda branca 0232: Lucky Strike azul box (R$11), Rothmans "],["Denise","2026-11-21","c",39,"Comanda amarela 0271: 3 Skol litro (R$39)"],["Denise","2026-11-24","c",27.5,"Comanda amarela 0305: Skol litro (R$13), Lucky Strike azul A"],["Denise","2026-11-30","c",26,"Comanda amarela 0436: 2 Skol litro (R$26)"],["Denise","2026-12-04","c",34,"Comanda branca 0079: Skol litro (R$13), restaurante (R$10), "],["Denise","2026-12-05","c",39,"Comanda branca 0090: 3 Skol litro (R$39)"],["Dona Lucia","2026-10-31","c",180,"Fiado de outubro de 2026"],["Douglas","2026-10-31","c",439,"Fiado de outubro de 2026 (400 + 39)"],["Drielle","2026-11-09","c",50,""],["Estácio","2026-10-31","c",266,"Fiado de outubro de 2026 (220 + 296)"],["Estácio","2026-11-23","c",26,"Comanda branca 0286: 2 Antarctica litro (R$26)"],["Estácio","2026-11-26","c",11,"Comanda amarela 0364: Antarctica 600 (R$11)"],["Estácio","2026-12-04","c",13,"Comanda branca 0083: Antarctica litro (R$13)"],["Gustavo","2026-11-12","c",11,"Comanda branca 0066: 1 Marlboro (R$ 11), assinada"],["Gustavo","2026-11-14","c",24,"Comanda amarela 0132: Dunhill (R$20), Halls morango (R$4)"],["Gustavo","2026-11-17","c",11,"Comanda branca 0162: Rothmans Global azul (R$11)"],["Gustavo","2026-11-19","c",15,"Comanda amarela 0202: Rothmans Global azul (R$11), Halls Ext"],["Gustavo","2026-11-20","c",12.5,"Comanda amarela 0232: Rothmans azul (R$12,50)"],["Gustavo","2026-11-24","c",23.5,"Comanda amarela 0314: Kent azul (R$15,50), isqueiro (R$8)"],["Gustavo","2026-11-27","c",18,"Comanda branca 0370: Dunhill dourado (R$18)"],["Gustavo","2026-11-28","c",18,"Comanda branca 0416: Dunhill (R$18)"],["Gustavo","2026-12-05","c",18,"Comanda amarela 0091: Dunhill (R$18)"],["IKI","2026-11-15","c",285,"Fiado em aberto (lançado pelo Léo em 15/11)"],["Jacaré","2026-11-09","c",62,"Fiado de novembro (até 09/11)"],["Jacaré","2026-11-19","c",9,"Comanda amarela 0218: 3 doses Salinas (R$9)"],["Jacaré","2026-11-23","c",18,"Comanda branca 0289: barriga do restaurante (R$15), dose bar"],["Jacaré","2026-11-25","c",3,"Comanda branca 0336: dose Salinas (R$3)"],["Jacaré","2026-11-27","c",3,"Comanda branca 0392: dose barril (R$3)"],["Jacaré","2026-11-30","c",3,"Comanda branca 0434: dose barril (R$3)"],["Jaqueline","2026-11-21","c",13,"Comanda branca 0271: Brahma litro (R$13)"],["Joao","2026-11-13","c",6,""],["Joyce","2026-10-31","c",621.5,"Saldo anterior (funcionário)"],["Joyce","2026-11-09","c",373,"Consumo de novembro (até 09/11)"],["Joyce","2026-11-09","p",621.5,"Outubro descontado no salário"],["Joyce","2026-11-11","c",52,"Comanda branca 0046: 4 Antarctica litro (R$ 13)"],["Joyce","2026-11-13","c",40,"Comanda amarela 0109: 4 Antarctica lata 473 (R$10)"],["Joyce","2026-11-14","c",58,"Comanda branca 0132: Pink Moon (R$16), outros do restaurante"],["Joyce","2026-11-17","c",29,"Comanda branca 0168: Brahma litro (R$13), Pink Moon (R$16)"],["Joyce","2026-11-18","c",76,"Comanda branca 0198: 4 Antarctica litro (R$52), água (R$4), "],["Joyce","2026-11-24","c",105,"Comanda branca 0305: 3 Antarctica litro (R$39), barriga do r"],["Joyce","2026-11-27","c",16,"Comanda amarela 0393: Coca-Cola 2L (R$16)"],["Joyce","2026-12-04","c",10,"Comanda amarela 0074: Brahma latão 473 (R$10)"],["Joãozinho","2026-11-17","c",14,"Comanda branca 0169: Skol 600 (R$11), dose barril (R$3)"],["Joãozinho","2026-11-18","c",14,"Comanda amarela 0197: Skol 600 (R$11), dose barril (R$3)"],["Joãozinho","2026-11-19","c",16,"Comanda branca 0222: Skol litro (R$13), dose barril (R$3)"],["Joãozinho","2026-11-23","c",14,"Comanda branca 0290: Skol 600 (R$11), dose barril (R$3)"],["Juliana","2026-10-31","c",810.5,"Saldo anterior (funcionário)"],["Juliana","2026-11-09","c",157.5,"Consumo de novembro (até 09/11)"],["Juliana","2026-11-09","p",810.5,"Outubro descontado no salário"],["Juliana","2026-11-10","c",25,"Comanda 0020: 2 Rothmans (R$ 12,50 cada)"],["Juliana","2026-11-11","c",14.5,"Comanda branca 0054: 1 Lucky Strike (R$ 14,50)"],["Juliana","2026-11-12","c",12.5,"Comanda branca 0075: 1 Rothmans (R$ 12,50)"],["Juliana","2026-11-13","c",11,"Comanda branca 0108: 1 Marlboro (R$11)"],["Juliana","2026-11-14","c",22.5,"Comanda amarela 0128: 1 Bolinho de carne (R$8) + 1 Lucky Str"],["Juliana","2026-11-14","c",11,"Comanda branca 0128 (Sérgio): 1 Coca-Cola 200 (R$4) + 1 espe"],["Juliana","2026-11-16","c",11,"Comanda amarela 0157: Marlboro (R$11)"],["Juliana","2026-11-20","c",24,"Comanda branca 0236: Brahma litro (R$13), Marlboro (R$11)"],["Juliana","2026-11-21","c",88,"Comanda amarela 0273: 2 Lucky Strike vermelho box, batata e "],["Juliana","2026-11-25","c",20,"Comanda amarela 0336: Marlboro (R$20)"],["Juliana","2026-11-28","c",14.5,"Comanda amarela 0414: Lucky Strike vermelho (R$14,50)"],["Juliana","2026-11-28","c",14.5,"Comanda amarela 0415 (Sergio): Lucky Strike vermelho (R$14,5"],["Juliana","2026-12-01","c",10,"Comanda amarela 0472: Coca-Cola Zero 1L (R$10)"],["Juliana","2026-12-05","c",5,"Comanda amarela 0090: Coca 200ml (R$5)"],["Marcelo","2026-10-31","c",1066,"Fiado de outubro de 2026"],["Marcelo","2026-11-07","c",78,"Fiado de 07/11"],["Marcelo","2026-11-14","c",76,"Comanda branca 0133: 3 Brahma litro (R$39), 3 coxinhas (R$9)"],["Marcelo","2026-11-15","a",24.64,"Conta fechada em 15/11 e fiado bloqueado: acréscimo sobre o "],["Mixirica","2026-10-31","c",250,"Fiado de outubro de 2026"],["Naiara","2026-12-05","c",5,"Comanda branca 0091: Coca 200ml (R$5)"],["Naira","2026-10-31","c",261.5,"Saldo anterior (funcionário)"],["Naira","2026-11-09","c",56,"Consumo de novembro (até 09/11)"],["Naira","2026-11-09","p",261.5,"Outubro descontado no salário"],["Naira","2026-11-12","c",4,"Comanda branca 0057: 1 Coca-Cola 200 (R$ 4)"],["Naira","2026-11-14","c",4,"Comanda amarela 0129: 1 Coca-Cola 200 (R$4) — papel diz R$5"],["Naira","2026-11-16","c",4,"Comanda branca 0153: água sem gás (R$4)"],["Naira","2026-11-21","c",23,"Comanda amarela 0247: Antarctica litro (R$13), língua de boi"],["Nei","2026-10-31","c",806,"Fiado de outubro de 2026"],["Nei","2026-11-09","c",45,"Comanda 0001: 2 Brahma litro, 4 Salinas, 1 linguiça"],["Nei","2026-11-09","c",438,"Fiado de novembro (até 09/11)"],["Nei","2026-11-10","c",39,"Comanda 0019: 2 Brahma litro (R$ 13), 2 coxinhas (R$ 3), 1 l"],["Nei","2026-11-11","c",16,"Comanda amarela 0047: 1 Brahma litro (R$ 13), 1 dose de barr"],["Nei","2026-11-12","c",39,"Comanda amarela 0078: 3 Brahma litro (R$ 13)"],["Nei","2026-11-13","c",48,"Comanda amarela 0106: 3 Brahma litro (R$13) + 3 doses Salina"],["Nei","2026-11-14","c",91,"Comanda branca 0129: 4 Brahma litro (R$52), 4 doses barril ("],["Nei","2026-11-16","c",42,"Comanda amarela 0152: 2 Brahma litro (R$26), 2 Salinas (R$6)"],["Nei","2026-11-17","c",56,"Comanda amarela 0168: 2 Brahma litro (R$26), 3 linguiças (R$"],["Nei","2026-11-18","c",64,"Comanda amarela 0191: 4 Brahma litro (R$52), 4 Salinas (R$12"],["Nei","2026-11-19","c",71,"Comanda amarela 0214: 4 Brahma litro (R$52), linguiça (R$7),"],["Nei","2026-11-20","c",32,"Comanda branca 0227: 2 Brahma litro (R$26), 2 doses barril ("],["Nei","2026-11-21","c",93,"Comanda amarela 0254: 2 Brahma litro (R$26), 5 doses Salinas"],["Nei","2026-11-23","c",66,"Comanda amarela 0286: 3 Brahma litro (R$39), 4 doses Salinas"],["Nei","2026-11-25","c",51,"Comanda branca 0333: 3 Brahma litro (R$39), 4 doses barril ("],["Nei","2026-11-26","c",59,"Comanda branca 0362: 2 Brahma litro (R$26), outros (R$15), 6"],["Nei","2026-11-27","c",48,"Comanda branca 0402: 3 Brahma litro (R$39), 3 doses barril ("],["Nei","2026-11-30","c",31,"Comanda branca 0421: 2 Brahma litro (R$26), água com gás (R$"],["Nei","2026-12-01","c",72,"Comanda branca 0467: 4 Brahma litro (R$52), 4 doses 51 com l"],["Nei","2026-12-03","c",78.5,"Comanda amarela 0037: 5 Brahma litro (R$65), 3 doses Especia"],["Nei","2026-12-03","c",3,"Comanda amarela 0042: dose Salinas branca (R$3)"],["Nei","2026-12-04","c",59.5,"Comanda branca 0067: 3 Brahma litro (R$39), língua de boi (R"],["Paulo CBSI","2026-10-31","c",1755,"Fiado de outubro de 2026"],["Rosa","2026-10-31","c",110,"Fiado de outubro de 2026 (folha com 22 circulado)"],["Toninho","2026-11-25","c",14,"Comanda branca 0335: 2 linguiças (R$14)"],["Toninho","2026-12-01","c",20,"Comanda branca 0470 (01/12): 2 Coca-Cola Zero 1L (R$20). Na "],["Toninho","2026-12-04","c",8,"Comanda amarela 0076: bolinho de carne (R$8)"],["Yasmim","2026-10-31","c",122,"Saldo anterior (funcionário)"],["Yasmim","2026-11-09","p",122,"Outubro descontado no salário"]];
+const FUNC=new Set(["Beth","Drielle","Jaqueline","Joyce","Juliana","Naira","Toninho","Yasmim"]), ISENTO=new Set(["Nei","Denise"]);
+const MESES=["2026-10","2026-11","2026-12"], NOME={"2026-10":"Out","2026-11":"Nov","2026-12":"Dez"}, ATUAL="2026-12", COBRAR="2026-11";
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P={};
+for(const [n,d,t,v,desc] of E){ const p=P[n]||(P[n]={n,mes:{},pago:0,itens:[]}); if(t==="p"){ p.pago+=v; p.itens.push([d,"Pagamento",-v]); } else { const m=d.slice(0,7); p.mes[m]=(p.mes[m]||0)+v; p.itens.push([d,desc||(t==="a"?"Acréscimo":"Fiado"),v]); } }
+for(const p of Object.values(P)){ let r=p.pago; p.ab={}; for(const m of MESES){ const v=p.mes[m]||0, b=Math.min(v,r); r-=b; p.ab[m]=Math.round((v-b)*100)/100; } p.tot=MESES.reduce((t,m)=>t+p.ab[m],0); }
+const fator=n=>ISENTO.has(n)?1:FUNC.has(n)?1.18:1.16;
+let g="cli", aberto=null;
+function lista(){ return Object.values(P).filter(p=>(g==="func")===FUNC.has(p.n)&&(p.tot>0.009||Object.keys(p.mes).length)).sort((a,b)=>b.tot-a.tot||a.n.localeCompare(b.n)); }
+function cel(p,m){ const v=p.mes[m]||0, a=p.ab[m]; if(!v) return `<td class="vz${m===ATUAL?" cur":""}">—</td>`; if(a<0.01) return `<td class="pg${m===ATUAL?" cur":""}">pago ✓</td>`; return `<td class="dev${m===ATUAL?" cur":""}">${brl(a)}</td>`; }
+function render(){ const L=lista(), T={}; MESES.forEach(m=>T[m]=L.reduce((t,p)=>t+p.ab[m],0));
+  let h=`<thead><tr><th>Nome</th>${MESES.map(m=>`<th${m===ATUAL?' class="cur"':""}>${NOME[m]}${m===ATUAL?" (aberto)":""}</th>`).join("")}<th>Deve ao todo</th></tr></thead><tbody>`;
+  for(const p of L){ h+=`<tr class="r" data-n="${esc(p.n)}"><td>${esc(p.n)}${ISENTO.has(p.n)?'<span class="tag">antigo</span>':""}</td>${MESES.map(m=>cel(p,m)).join("")}<td class="${p.tot>0.009?"dev":"pg"}">${p.tot>0.009?brl(p.tot):"em dia ✓"}</td></tr>`;
+    if(aberto===p.n){ let lm=""; const li=[...p.itens].sort((a,b)=>a[0].localeCompare(b[0])).map(([d,ds,v])=>{ const m=d.slice(0,7); const hd=m!==lm?`<span class="m">${NOME[m]||m}</span>`:""; lm=m; return hd+`<span>${d.slice(8)}/${d.slice(5,7)}</span><span>${esc(ds)}</span><span>${brl(v)}</span>`; }).join("");
+      h+=`<tr class="det"><td colspan="${MESES.length+2}"><div class="li">${li}</div></td></tr>`; } }
+  h+=`</tbody><tfoot><tr class="tot"><td>Total</td>${MESES.map(m=>`<td>${brl(T[m])}</td>`).join("")}<td>${brl(MESES.reduce((t,m)=>t+T[m],0))}</td></tr></tfoot>`;
+  document.getElementById("tb").innerHTML=h; }
+function calc(){ const L=lista().filter(p=>p.ab[COBRAR]>0.009), r=document.getElementById("res");
+  const rows=L.map(p=>{ const base=(p.mes[COBRAR]||0)-(E.filter(e=>e[0]===p.n&&e[2]==="a"&&e[1].startsWith(COBRAR)).reduce((t,e)=>t+e[3],0)); const ext=p.ab[COBRAR]-base; const v=Math.round((Math.max(0,base)*fator(p.n)+Math.max(0,ext))*100)/100; const ant=MESES.filter(m=>m<COBRAR).reduce((t,m)=>t+p.ab[m],0); return {n:p.n,base:p.ab[COBRAR],v,ant}; });
+  const tot=rows.reduce((t,x)=>t+x.v,0);
+  r.innerHTML=`<h2>${g==="func"?"Descontar no salário":"Cobrar"}: novembro</h2><div class="note">Só o fiado de novembro. Vence dia 10/12.</div><div class="big">${brl(tot)}</div>
+  <div class="scroll"><table><thead><tr><th>Nome</th><th>Fiado de nov</th><th class="cob">${g==="func"?"Descontar":"Cobrar"}</th><th>Outubro ainda aberto</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.n)}</td><td>${brl(x.base)}</td><td class="cob">${brl(x.v)}</td><td class="${x.ant>0.009?"dev":"vz"}">${x.ant>0.009?brl(x.ant):"—"}</td></tr>`).join("")}</tbody></table></div>
+  <p class="note">Outubro aparece à parte, para você decidir se cobra junto. Dezembro não entra: ainda está aberto.</p>`;
+  r.hidden=false; r.scrollIntoView({behavior:"smooth",block:"start"}); }
+document.getElementById("grp").addEventListener("click",e=>{ const b=e.target.closest("[data-g]"); if(!b) return; g=b.dataset.g; aberto=null; [...b.parentNode.children].forEach(x=>x.setAttribute("aria-pressed",x===b)); document.getElementById("res").hidden=true; render(); });
+document.getElementById("tb").addEventListener("click",e=>{ const tr=e.target.closest("tr.r"); if(!tr) return; aberto=aberto===tr.dataset.n?null:tr.dataset.n; render(); });
+document.getElementById("calc").onclick=calc;
+render();
+}
+</script>
