@@ -41,6 +41,14 @@ dialog.cigdlg h2{font-family:var(--display);margin:0 0 4px;font-size:22px}
 .cigr input{width:56px;font-size:18px;text-align:center;padding:6px;border-radius:8px;border:1px solid #bbb}
 .cigr input.rep{width:48px;font-size:14px}
 .cigr.dif{outline:2px solid #c0392b}
+.cigr input.on{outline:3px solid #2F6FDB;background:#eaf1ff}
+.cigpad{position:sticky;bottom:-18px;margin:10px -18px -18px;padding:10px 12px 14px;background:var(--surface);border-top:1px solid #ccc;box-shadow:0 -6px 16px rgba(0,0,0,.12)}
+.cigpadtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-weight:600}
+.cigpadtop b{font-size:26px;min-width:48px;text-align:right}
+.cigpadtop .btn{width:auto;padding:6px 12px;font-size:14px}
+.cigkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cigkeys button{font-size:24px;font-weight:700;padding:12px 0;border-radius:12px;border:1px solid #ccc;background:var(--bg);color:inherit}
+.cigkeys button.ok{background:#2F6FDB;color:#fff;border-color:#2F6FDB}
 .cigbtn{display:block;width:100%;margin:8px 0;padding:10px 12px;border-radius:12px;border:2px solid #c0392b;background:transparent;color:inherit;font-weight:700;font-size:15px;text-align:left}
 .cigbtn.ok{border-color:#888;font-weight:600}
 dialog.numdlg::backdrop{background:rgba(0,0,0,.45)}
@@ -233,6 +241,10 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
   <div class="cigl" id="cigL"></div>
   <div class="note" id="cigRes"></div>
   <div class="lgrow"><button type="button" class="btn" id="cigDepois">Depois</button><button type="button" class="btn primary" id="cigSalvar">Salvar conferência</button></div>
+  <div class="cigpad" id="cigPad" hidden>
+    <div class="cigpadtop"><span id="cigPadLbl"></span><span style="display:flex;gap:8px;align-items:center"><button type="button" class="btn" id="cigPadX">Fechar</button><b id="cigPadDisp">0</b></span></div>
+    <div class="cigkeys" id="cigPadKeys"><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="del" aria-label="Apagar">⌫</button><button type="button" data-k="0">0</button><button type="button" class="ok" data-k="ok" aria-label="Confirmar">✓</button></div>
+  </div>
 </dialog>
 
 <main class="wrap">
@@ -768,9 +780,9 @@ $("maqBtn").onclick=async()=>{ if(!db) return; if(!ADMIN()){ status("Só o Léo 
 /* cigarros do mostruário: config/cigarros = {base:{nome:maços}, em} (última conferência). Esperado = base − vendido/quebra depois disso.
    Abre sozinho a cada login; cada conferência fica salva em "conferencias" (diferenças = faltou/sobrou). */
 /* na ordem do mostruário (casa 1 está vazia), igual à contagem do Léo; o que não está no mostruário vai para o fim */
-const CIG_ORDEM=["Rothmans roxo","Rothmans azul","Rothmans vermelho","Rothmans prata","Rothmans London","Rothmans colorido","Rothmans verde","Lucky Strike vermelho (box)","Lucky Strike azul (box)","Rothmans Global vermelho","Rothmans Global azul","Kent azul","Kent prata","Kent vermelho","Marlboro Forest Breeze","Lucky Strike Fresh Double Ice","Lucky Strike Fresh Ice","Dunhill vermelho","Dunhill azul","Lucky Strike azul American","Lucky Strike vermelho Original","Dunhill dourado"];
+const CIG_ORDEM=["Rothmans roxo","Rothmans azul","Rothmans vermelho","Rothmans prata","Rothmans London","Rothmans colorido","Lucky Strike vermelho (box)","Lucky Strike azul (box)","Rothmans Global vermelho","Rothmans Global azul","Kent azul","Kent prata","Kent vermelho","Marlboro Forest Breeze","Lucky Strike Fresh Double Ice","Lucky Strike Fresh Ice","Dunhill vermelho","Dunhill azul","Lucky Strike azul American","Lucky Strike vermelho Original","Dunhill dourado"];
 const CIGS=PRODUTOS.map(p=>p[0]).filter(n=>/^(Rothmans|Lucky|Kent|Marlboro|Dunhill)/.test(n)).sort((a,b)=>{ const i=x=>{ const k=CIG_ORDEM.indexOf(x); return k<0?999:k; }; return i(a)-i(b); });
-const CIG_CASA=n=>{ const k=CIG_ORDEM.indexOf(n); return k<0?"":k<6?k+2:k===6?"":k+1; };
+const CIG_CASA=n=>{ const k=CIG_ORDEM.indexOf(n); return k<0?"":k+2; };
 let cigCfg=null;
 function cigVendidos(){ const r={}; CIGS.forEach(c=>r[c]=0); if(!cigCfg) return r; const em=cigCfg.em||0, nC=CIGS.map(c=>[c,norm(c)]);
   for(const m of movs){ let t, its;
@@ -788,8 +800,22 @@ function renderCig(){ const b=$("cigBtn"); if(!b) return; if(!cigCfg||!quemNome(
 function cigAbrir(){ if(!cigCfg||!db) return; const esp=cigEsperado(), adm=ADMIN(), v=cigVendidos();
   const lista=CIGS.filter(c=>c in esp);
   $("cigSub").textContent=`Siga a ordem do mostruário (casa 1 vazia). Digite quantos maços tem de cada. Última conferência: ${new Date(cigCfg.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${cigCfg.por?` (${cigCfg.por})`:""}.`;
-  $("cigL").innerHTML=lista.map(c=>`<div class="cigr" data-c="${esc(c)}"><span>${CIG_CASA(c)?`<b>${CIG_CASA(c)}.</b> `:""}${esc(c)}<small>devia ter <b>${esp[c]}</b>${v[c]?` · vendeu ${v[c]}`:""}</small></span>${adm?`<input class="rep" type="text" inputmode="numeric" placeholder="+repus" aria-label="Repus ${esc(c)}">`:"<span></span>"}<input class="cnt" type="text" inputmode="numeric" aria-label="Contei ${esc(c)}"></div>`).join("");
-  $("cigRes").textContent=""; const d=$("cigDlg"); if(!d.open) d.showModal(); }
+  $("cigL").innerHTML=lista.map(c=>`<div class="cigr" data-c="${esc(c)}"><span>${CIG_CASA(c)?`<b>${CIG_CASA(c)}.</b> `:""}${esc(c)}<small>devia ter <b>${esp[c]}</b>${v[c]?` · vendeu ${v[c]}`:""}</small></span>${adm?`<input class="rep" type="text" readonly inputmode="none" tabindex="-1" placeholder="+repus" aria-label="Repus ${esc(c)}">`:"<span></span>"}<input class="cnt" type="text" readonly inputmode="none" tabindex="-1" aria-label="Contei ${esc(c)}"></div>`).join("");
+  $("cigRes").textContent=""; const d=$("cigDlg"); if(!d.open) d.showModal(); const f=$("cigL").querySelector(".cnt"); if(f) cigPadAbre(f); }
+/* teclado de números dentro da conferência: toca na casinha, digita, ✓ pula para o de baixo */
+let cigIn=null, cigVal="";
+function cigPadAbre(inp){ if(cigIn) cigIn.classList.remove("on"); cigIn=inp; cigVal=inp.value||""; inp.classList.add("on");
+  const r=inp.closest(".cigr"); $("cigPadLbl").textContent=(inp.classList.contains("rep")?"Repus · ":"")+r.dataset.c; $("cigPadDisp").textContent=cigVal||"0"; $("cigPad").hidden=false;
+  r.scrollIntoView({block:"nearest"}); }
+function cigPadFecha(){ if(cigIn) cigIn.classList.remove("on"); cigIn=null; $("cigPad").hidden=true; }
+$("cigL").addEventListener("pointerdown",e=>{ const i=e.target.closest("input"); if(!i) return; e.preventDefault(); cigPadAbre(i); });
+$("cigPadKeys").addEventListener("pointerdown",e=>{ const b=e.target.closest("[data-k]"); if(!b||!cigIn) return; e.preventDefault(); const k=b.dataset.k;
+  if(k==="ok"){ cigIn.value=cigVal; const row=cigIn.closest(".cigr"); let nx=null;
+    if(cigIn.classList.contains("rep")) nx=row.querySelector(".cnt"); else { const rows=[...$("cigL").querySelectorAll(".cigr")]; const nr=rows[rows.indexOf(row)+1]; nx=nr?nr.querySelector(".cnt"):null; }
+    $("cigL").dispatchEvent(new Event("input")); if(nx) cigPadAbre(nx); else { cigPadFecha(); $("cigSalvar").focus(); } return; }
+  if(k==="del") cigVal=cigVal.slice(0,-1); else if(cigVal.length<3) cigVal=(cigVal==="0"?"":cigVal)+k;
+  $("cigPadDisp").textContent=cigVal||"0"; });
+$("cigPadX").addEventListener("pointerdown",e=>{ e.preventDefault(); if(cigIn){ cigIn.value=cigVal; $("cigL").dispatchEvent(new Event("input")); } cigPadFecha(); });
 function cigLer(){ const esp=cigEsperado(), linhas=[]; let falta=null;
   $("cigL").querySelectorAll(".cigr").forEach(r=>{ const c=r.dataset.c, ci=r.querySelector(".cnt"), ri=r.querySelector(".rep");
     const cont=ci.value.trim()===""?null:Number(ci.value.replace(/\D/g,"")), rep=ri&&ri.value.trim()?Number(ri.value.replace(/\D/g,"")):0;
@@ -798,13 +824,13 @@ function cigLer(){ const esp=cigEsperado(), linhas=[]; let falta=null;
   return {linhas,falta}; }
 $("cigL").addEventListener("input",()=>{ const {linhas}=cigLer(), d=linhas.filter(x=>x.dif);
   $("cigRes").innerHTML=d.length?d.map(x=>`<b>${esc(x.n)}</b>: ${x.dif<0?`faltou ${-x.dif}`:`sobrou ${x.dif}`}`).join(" · "):""; });
-$("cigDepois").onclick=()=>$("cigDlg").close();
+$("cigDepois").onclick=()=>{ cigPadFecha(); $("cigDlg").close(); };
 $("cigSalvar").onclick=async()=>{ if(!db) return; const {linhas,falta}=cigLer();
   if(falta){ status(`Falta contar: ${falta}.`,"err"); return; }
   const d=linhas.filter(x=>x.dif), msg=d.length?`Diferença:\n${d.map(x=>`${x.n}: ${x.dif<0?`faltou ${-x.dif}`:`sobrou ${x.dif}`}`).join("\n")}\n\nSalvar assim mesmo?`:"Tudo bateu. Salvar?";
   if(!confirm(msg)) return; const em=Date.now(), por=quemNome(), base={...(cigCfg?.base||{})}; linhas.forEach(x=>base[x.n]=x.contado);
   try{ await db.collection("conferencias").doc(`cig-${em}`).set({tipo:"cigarro",em,data:dia(),por,linhas,difs:d.length});
-    await db.collection("config").doc("cigarros").set({base,em,por}); $("cigDlg").close();
+    await db.collection("config").doc("cigarros").set({base,em,por}); cigPadFecha(); $("cigDlg").close();
     status(d.length?`Conferência salva com diferença em ${d.length} cigarro${d.length>1?"s":""}. O Léo vai ver.`:"Cigarros conferidos: tudo bateu.",d.length?"err":"ok"); }
   catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } };
 $("cigBtn").onclick=cigAbrir;
