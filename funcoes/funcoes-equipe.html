@@ -299,7 +299,7 @@ const pdfFor=keys=>{
     section("Regras de higiene e conduta para toda a equipe",chosen("regras"));
     if(y>250){doc.addPage();head();y=40}
     y=Math.max(y+8,250);
-    doc.setFontSize(10);doc.setTextColor(118,96,90);doc.text("Li e estou de acordo com as funções acima.",M,y);
+    doc.setFontSize(10);doc.setTextColor(118,96,90);doc.text(doc.splitTextToSize("Li e estou de acordo com as funções acima. Recebi meus uniformes conforme o Termo de Entrega de Uniforme.",TW),M,y);
     doc.setDrawColor(42,18,16);doc.line(M,y+16,M+100,y+16);doc.line(M+120,y+16,W-M,y+16);
     doc.text("Assinatura",M,y+21);doc.text("Data",M+120,y+21);doc.setTextColor(42,18,16);
   });
