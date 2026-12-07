@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Funções da Equipe</title>
+<meta name="claude:search" content="Lista de funções da equipe de um restaurante para marcar: regras de higiene para todas e as tarefas da cozinheira, da ajudante de cozinha, da saladeira e das ajudantes de salão. A pessoa marca o que cada uma faz, acrescenta tarefas próprias e baixa um PDF por pessoa para imprimir e assinar. Visual de cardápio clássico em marrom-bordô e creme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Josefin+Sans:wght@400;600&family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+/* VOICE everyday work tool, warm and plain, in the restaurant's own brand
+   IDEA the printed job sheet handed to each staff member, ticked by the owner before printing
+   PICTURE the checklist itself, large tick boxes, under the sign-like band with one tab per person
+   COLOUR sign bordeaux #3b1715 band, cream #f3dfb0 lettering, warm cream ground, white sheets
+   TYPE Playfair Display for the name, Josefin Sans for the sign line, Schibsted Grotesk text
+   LAYOUT band with name and person tabs; sheet in one calm column; sticky bar with counts and PDF buttons */
+:root{color-scheme:light dark;--bord:#3b1715;--cream:#f3dfb0;--acc:light-dark(#7a2a22,#e0b98a);--bg:light-dark(#f8f1e4,#160b0a);--ink:light-dark(#2a1210,#f5e8d0);--panel:light-dark(#fff,#2a1816);--line:light-dark(#e6d8bf,#4a2f2a);--soft:light-dark(#76605a,#bfa890)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--bord);color:var(--cream);text-align:center;padding:clamp(18px,3vw,32px) max(5vw,16px) 18px}
+.wrap{max-width:860px;margin:0 auto}
+.since{font:400 13px/1 "Josefin Sans",system-ui,sans-serif;letter-spacing:.2em;margin:0 0 4px}
+h1{font:700 clamp(40px,7vw,60px)/1.05 "Playfair Display",Georgia,serif;margin:0}
+.sub{font:600 clamp(13px,2.2vw,16px)/1.2 "Josefin Sans",system-ui,sans-serif;letter-spacing:.22em;margin:6px 0 16px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tab{font:inherit;font-size:15px;min-height:42px;border-radius:999px;padding:0 14px;background:transparent;color:var(--cream);border:1px solid #8a6650;cursor:pointer}
+.tab[aria-selected=true]{background:var(--cream);color:var(--bord);border-color:var(--cream);font-weight:600}
+.tab i{font-style:normal;font-size:13px;margin-left:6px;opacity:.8}
+main{padding:20px max(5vw,16px) 120px}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,28px)}
+.sheet h2{font:700 clamp(26px,4vw,34px)/1.1 "Playfair Display",Georgia,serif;margin:0}
+.role{color:var(--soft);margin:4px 0 12px}
+.hint{font-size:14px;color:var(--soft);margin:0 0 12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.tools button,.addf button,.bar button{font:inherit;font-size:15px;min-height:44px;border-radius:8px;cursor:pointer;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:flex-start;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+li label{display:flex;gap:12px;align-items:flex-start;flex:1;cursor:pointer}
+input[type=checkbox]{appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid var(--acc);border-radius:6px;display:grid;place-items:center;cursor:pointer;background:var(--panel)}
+input[type=checkbox]:checked{background:var(--acc)}
+input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--panel);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+li span{padding-top:1px}
+li .del{border:0;background:none;color:var(--soft);font:inherit;font-size:14px;min-height:32px;cursor:pointer;padding:0 6px}
+.mine{font-size:12px;color:var(--acc);font-weight:600;margin-left:6px}
+.addf{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.addf input{flex:1 1 240px;font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+.addf button{background:var(--bord);color:var(--cream);border-color:var(--bord);font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom,0px))}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar p{margin:0 auto 0 0;font-size:14px;color:var(--soft)}
+.bar .pdf{background:var(--bord);color:var(--cream);border-color:var(--bord);font-weight:600}
+.msg{font-size:14px;color:var(--acc);width:100%;margin:0}
+.msg:empty{display:none}
+.src{font-size:13px;color:var(--soft);margin-top:16px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<p class="since">DESDE 1995</p>
+<h1>Simpatia</h1>
+<p class="sub">Funções da equipe</p>
+<div class="tabs" id="tabs" role="tablist"></div>
+</div></header>
+<main><div class="wrap">
+<section class="sheet" id="sheet"></section>
+<p class="src">Lista montada a partir de descrições de cargo de restaurantes e das regras de higiene da Anvisa (RDC 216). Marque só o que vale para o Simpatia e acrescente o que faltar.</p>
+</div></main>
+<div class="bar"><div class="wrap">
+<p id="count"></p>
+<button class="pdf" id="pdf1">Baixar PDF desta pessoa</button>
+<button id="pdfall">Baixar PDF de todas</button>
+<p class="msg" id="msg" role="status"></p>
+</div></div>
+<script type="application/json" id="data">{"rules":[],"p":{},"custom":{},"next":1}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const R={
+regras:[
+"Lavar bem as mãos ao chegar, depois de usar o banheiro, mexer no lixo, tocar no rosto, no celular ou em dinheiro, e ao trocar de tarefa",
+"Usar uniforme limpo, trocado todos os dias, e sapato fechado",
+"Manter o cabelo preso e coberto com touca ou rede",
+"Manter as unhas curtas, limpas e sem esmalte",
+"Não usar anéis, aliança, pulseiras, relógio, brincos ou piercing durante o trabalho",
+"Não comer, fumar, mascar chiclete ou usar o celular enquanto mexe com alimentos",
+"Não falar, tossir ou espirrar sobre os alimentos",
+"Avisar a responsável se estiver com diarreia, febre, vômito, ferida nas mãos ou outro problema de saúde",
+"Usar avental e não sair para a rua com o uniforme de trabalho",
+"Chegar no horário e avisar faltas com antecedência",
+"Tratar clientes e colegas com educação e simpatia"],
+coz:[
+"Planejar o cardápio do dia junto com a gerência",
+"Conferir o estoque e fazer a lista de compras",
+"Receber e conferir mercadorias: validade, temperatura e embalagem",
+"Preparar arroz, feijão, carnes, guarnições e os pratos quentes do dia",
+"Temperar e provar as preparações para manter o sabor da casa",
+"Preparar os molhos e temperos da casa",
+"Controlar o tempo e o ponto de cozimento de cada preparação",
+"Manter os pratos quentes do buffet bem quentes (acima de 60 °C)",
+"Repor as cubas do buffet durante o almoço",
+"Orientar e distribuir tarefas para a ajudante de cozinha",
+"Evitar desperdício e controlar as porções",
+"Guardar sobras em potes fechados, com nome e data",
+"Manter fogão, forno, chapa e utensílios limpos",
+"Fazer a limpeza da cozinha junto com a ajudante no fechamento"],
+aju:[
+"Lavar, descascar e picar legumes, verduras e carnes (pré-preparo)",
+"Separar e medir ingredientes e temperos para a cozinheira",
+"Descongelar carnes dentro da geladeira, nunca fora",
+"Ajudar no preparo dos pratos quando a cozinheira pedir",
+"Lavar panelas, louças e utensílios",
+"Guardar as mercadorias na geladeira e no freezer logo que chegam",
+"Organizar a despensa: o que vence primeiro sai primeiro",
+"Levar as cubas cheias ao buffet e trazer as vazias",
+"Limpar bancadas, pias, fogão, piso e paredes da cozinha",
+"Retirar o lixo e lavar as lixeiras",
+"Limpar geladeiras e freezers no dia combinado da semana",
+"Fazer a limpeza da cozinha junto com a cozinheira no fechamento"],
+sal:[
+"Higienizar folhas, legumes e frutas: lavar em água corrente e deixar de molho na solução com cloro pelo tempo indicado no rótulo",
+"Cortar e montar as saladas do dia",
+"Preparar molhos de salada, vinagrete e temperos",
+"Preparar frutas e sobremesas frias, se o restaurante servir",
+"Montar a área de saladas do buffet antes das 11h",
+"Manter as saladas refrigeradas no buffet",
+"Repor as saladas durante o almoço",
+"Descartar as sobras de salada que ficaram expostas no buffet",
+"Conferir o estoque de folhas e legumes e avisar o que falta",
+"Limpar tábuas, facas, bancada e geladeira de saladas",
+"Ajudar na cozinha quando for preciso"],
+salao:[
+"Limpar e arrumar o salão antes de abrir: mesas, cadeiras e piso",
+"Montar as mesas: toalhas, talheres, guardanapos e copos",
+"Abastecer as mesas com sal, azeite, palitos e guardanapos",
+"Receber os clientes com simpatia e indicar as mesas",
+"Explicar o cardápio e como funciona o buffet",
+"Anotar os pedidos de bebidas e levar à mesa",
+"Retirar pratos, copos e talheres usados das mesas",
+"Limpar e arrumar a mesa logo que o cliente sai",
+"Ficar de olho no buffet e avisar a cozinha quando algo estiver acabando",
+"Manter pratos, talheres e guardanapos do buffet abastecidos",
+"Ajudar no caixa e no fechamento das contas",
+"Atender pedidos e mensagens pelo WhatsApp",
+"Secar e polir talheres e copos",
+"Limpar o banheiro dos clientes, conforme a escala",
+"Fazer a limpeza do salão no fechamento"]
+};
+const P=[
+{k:"regras",n:"Toda a equipe",r:"Regras de higiene e conduta que valem para todas",l:"regras"},
+{k:"beth",n:"Beth",r:"Cozinheira",l:"coz"},
+{k:"juliana",n:"Juliana",r:"Ajudante de cozinha",l:"aju"},
+{k:"saladeira",n:"Saladeira",r:"Saladas, molhos e frutas",l:"sal"},
+{k:"naira",n:"Naira",r:"Ajudante de salão",l:"salao"},
+{k:"yasmin",n:"Yasmin",r:"Ajudante de salão",l:"salao"},
+{k:"joyce",n:"Joyce",r:"Ajudante de salão",l:"salao"}
+];
+const state=JSON.parse(document.getElementById("data").textContent);
+state.p=state.p||{};state.custom=state.custom||{};state.rules=state.rules||[];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const $=id=>document.getElementById(id);
+let cur="regras",art=null,dl=null,noDl=false,timer=null;
+
+const ticks=k=>k==="regras"?state.rules:(state.p[k]=state.p[k]||[]);
+const items=k=>{const p=P.find(x=>x.k===k);return R[p.l].map((t,i)=>({id:p.l+i,t})).concat((state.custom[k]||[]).map(c=>({id:c.id,t:c.t,mine:1})))};
+const chosen=k=>{const s=ticks(k);return items(k).filter(x=>s.includes(x.id))};
+
+const render=()=>{
+  $("tabs").innerHTML=P.map(p=>`<button class="tab" role="tab" data-k="${p.k}" aria-selected="${p.k===cur}">${p.n}<i>${chosen(p.k).length}</i></button>`).join("");
+  const p=P.find(x=>x.k===cur),s=ticks(cur),list=items(cur);
+  const salao=p.l==="salao";
+  $("sheet").innerHTML=`<h2>${esc(p.n)}</h2><p class="role">${esc(p.r)}</p>
+<p class="hint">${cur==="regras"?"Essas regras entram no topo do PDF de cada pessoa.":"Marque o que ela faz no Simpatia. Só o que estiver marcado vai para o PDF."}</p>
+<div class="tools"><button data-t="all">Marcar todas</button><button data-t="none">Desmarcar todas</button>${salao?`<button data-t="copy">Copiar para as outras do salão</button>`:""}</div>
+<ul>${list.map(x=>`<li><label><input type="checkbox" data-id="${x.id}" ${s.includes(x.id)?"checked":""}><span>${esc(x.t)}${x.mine?'<span class="mine">sua</span>':""}</span></label>${x.mine?`<button class="del" data-del="${x.id}" aria-label="Apagar tarefa">Apagar</button>`:""}</li>`).join("")}</ul>
+<form class="addf" id="addf"><input id="newt" maxlength="200" placeholder="${cur==="regras"?"Acrescentar uma regra":"Acrescentar uma tarefa para "+esc(p.n)}" aria-label="Nova tarefa"><button>Acrescentar</button></form>`;
+  const tot=P.slice(1).reduce((a,x)=>a+chosen(x.k).length,0);
+  $("count").textContent=`${chosen(cur).length} de ${list.length} marcadas aqui · ${tot} tarefas marcadas na equipe`;
+  $("pdf1").hidden=cur==="regras"||noDl;
+};
+
+const save=()=>{
+  if(!art)return;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    const doc=document.documentElement.cloneNode(true);
+    ["#tabs","#sheet","#count","#msg"].forEach(q=>doc.querySelector(q).innerHTML="");
+    doc.querySelector("#data").textContent=JSON.stringify(state).replace(/</g,"\\u003c");
+    art.publish("<!DOCTYPE html>\n"+doc.outerHTML).catch(()=>{});
+  },900);
+};
+const change=()=>{render();save()};
+
+$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;cur=b.dataset.k;$("msg").textContent="";render();window.scrollTo({top:0})});
+$("sheet").addEventListener("change",e=>{
+  const c=e.target.closest("input[type=checkbox]");if(!c)return;
+  const s=ticks(cur),id=c.dataset.id,i=s.indexOf(id);
+  if(c.checked&&i<0)s.push(id);if(!c.checked&&i>=0)s.splice(i,1);
+  change();
+});
+$("sheet").addEventListener("click",e=>{
+  const t=e.target.closest("button[data-t]"),d=e.target.closest("button[data-del]");
+  if(t){
+    const s=ticks(cur);
+    if(t.dataset.t==="all"){s.length=0;items(cur).forEach(x=>s.push(x.id))}
+    else if(t.dataset.t==="none")s.length=0;
+    else{["naira","yasmin","joyce"].filter(k=>k!==cur).forEach(k=>{state.p[k]=s.filter(id=>id.startsWith("salao"))});$("msg").textContent="Marcações copiadas para as outras ajudantes de salão."}
+    change();
+  }
+  if(d){
+    const id=d.dataset.del;
+    state.custom[cur]=(state.custom[cur]||[]).filter(x=>x.id!==id);
+    const s=ticks(cur),i=s.indexOf(id);if(i>=0)s.splice(i,1);
+    change();
+  }
+});
+$("sheet").addEventListener("submit",e=>{
+  e.preventDefault();
+  const inp=$("newt"),v=inp.value.trim();if(!v)return;
+  const id="c"+(state.next++);
+  (state.custom[cur]=state.custom[cur]||[]).push({id,t:v});
+  ticks(cur).push(id);
+  change();$("newt").focus();
+});
+
+const pdfFor=keys=>{
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  const doc=new J({unit:"mm",format:"a4"});
+  const W=210,M=18,TW=W-2*M;
+  keys.forEach((k,n)=>{
+    if(n)doc.addPage();
+    const p=P.find(x=>x.k===k);
+    const head=()=>{doc.setFillColor(59,23,21);doc.rect(0,0,W,26,"F");doc.setTextColor(243,223,176);doc.setFont("times","bold");doc.setFontSize(24);doc.text("Simpatia",W/2,15,{align:"center"});doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text("BAR E RESTAURANTE  -  DESDE 1995",W/2,21,{align:"center"});doc.setTextColor(42,18,16)};
+    head();
+    let y=40;
+    doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(p.n,M,y);
+    doc.setFont("helvetica","normal");doc.setFontSize(12);doc.setTextColor(118,96,90);doc.text(p.r,M,y+7);doc.setTextColor(42,18,16);
+    y+=18;
+    const section=(title,list)=>{
+      if(!list.length)return;
+      if(y>255){doc.addPage();head();y=40}
+      doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(122,42,34);doc.text(title,M,y);doc.setTextColor(42,18,16);
+      doc.setDrawColor(230,216,191);doc.line(M,y+2,W-M,y+2);y+=9;
+      doc.setFont("helvetica","normal");doc.setFontSize(11);
+      list.forEach(x=>{
+        const lines=doc.splitTextToSize(x.t,TW-9);
+        if(y+lines.length*5>270){doc.addPage();head();y=40}
+        doc.setDrawColor(122,42,34);doc.rect(M,y-3.6,4,4);
+        doc.text(lines,M+8,y);y+=lines.length*5+2.6;
+      });
+      y+=4;
+    };
+    if(k!=="regras")section("O que você faz no Simpatia",chosen(k));
+    section("Regras de higiene e conduta para toda a equipe",chosen("regras"));
+    if(y>250){doc.addPage();head();y=40}
+    y=Math.max(y+8,250);
+    doc.setFontSize(10);doc.setTextColor(118,96,90);doc.text("Li e estou de acordo com as funções acima.",M,y);
+    doc.setDrawColor(42,18,16);doc.line(M,y+16,M+100,y+16);doc.line(M+120,y+16,W-M,y+16);
+    doc.text("Assinatura",M,y+21);doc.text("Data",M+120,y+21);doc.setTextColor(42,18,16);
+  });
+  return doc.output("blob");
+};
+const fname=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-");
+const download=async keys=>{
+  const msg=$("msg");
+  const empty=keys.filter(k=>k!=="regras"&&!chosen(k).length);
+  if(keys.length===1&&empty.length){msg.textContent="Marque pelo menos uma tarefa antes de baixar o PDF.";return}
+  const blob=pdfFor(keys.filter(k=>!empty.includes(k)||keys.length===1));
+  if(!blob){msg.textContent="O gerador de PDF ainda não carregou. Tente de novo em alguns segundos.";return}
+  if(!dl){msg.textContent="Nesta visualização não é possível baixar arquivos. Abra a página no navegador do computador ou do celular.";return}
+  const name=keys.length===1?"Funcoes-"+fname(P.find(x=>x.k===keys[0]).n)+".pdf":"Funcoes-equipe-Simpatia.pdf";
+  try{await dl.save({filename:name,data:blob});msg.textContent="PDF pronto: "+name}
+  catch(err){msg.textContent=err&&err.code==="declined"?"Download cancelado.":err&&err.code==="host_unavailable"?"Este aplicativo não salva arquivos. Abra a página num navegador para baixar.":"Não foi possível baixar agora. Tente de novo."}
+};
+$("pdf1").addEventListener("click",()=>download([cur]));
+$("pdfall").addEventListener("click",()=>{
+  const ks=P.slice(1).map(x=>x.k).filter(k=>chosen(k).length);
+  if(!ks.length){$("msg").textContent="Marque as tarefas de pelo menos uma pessoa antes de baixar.";return}
+  download(ks);
+});
+
+render();
+if(window.claude&&window.claude.use){
+  window.claude.use("artifact").then(a=>{art=a}).catch(()=>{});
+  window.claude.use("downloads").then(d=>{dl=d;if(!d){noDl=true;$("pdf1").hidden=true;$("pdfall").hidden=true;$("msg").textContent="Nesta visualização não é possível baixar o PDF."}}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>

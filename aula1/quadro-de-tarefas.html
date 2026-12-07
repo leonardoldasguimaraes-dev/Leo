@@ -95,12 +95,12 @@ button{border:0;cursor:pointer}
 {
 const cols=["A fazer","Fazendo","Feito"];
 const team=[
-  {k:"coz",n:"Cozinheira",c:"#7a2a22"},
-  {k:"aju",n:"Ajudante de cozinha",c:"#a33b52"},
+  {k:"coz",n:"Beth · Cozinheira",c:"#7a2a22"},
+  {k:"aju",n:"Juliana · Ajudante",c:"#a33b52"},
   {k:"sal",n:"Saladeira",c:"#3f7a3a"},
-  {k:"s1",n:"Ajudante de salão 1",c:"#8a5a12"},
-  {k:"s2",n:"Ajudante de salão 2",c:"#2f5d8a"},
-  {k:"s3",n:"Ajudante de salão 3",c:"#5c4a8a"}
+  {k:"s1",n:"Naira · Salão",c:"#8a5a12"},
+  {k:"s2",n:"Yasmin · Salão",c:"#2f5d8a"},
+  {k:"s3",n:"Joyce · Salão",c:"#5c4a8a"}
 ];
 const who=k=>team.find(x=>x.k===k)||{n:"Sem responsável",c:"#777"};
 const state=JSON.parse(document.getElementById("data").textContent);
