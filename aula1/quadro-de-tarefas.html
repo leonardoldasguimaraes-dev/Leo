@@ -3,32 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quadro do Restaurante</title>
-<meta name="claude:search" content="Um quadro de tarefas para a equipe de um restaurante, em três colunas: A fazer, Fazendo e Feito. Cada tarefa tem um responsável (cozinheira, ajudante de cozinha, saladeira ou ajudante de salão), prioridade e prazo, e dá para filtrar o quadro por pessoa. Parece um quadro kanban de cozinha em cor bordô, com cartões brancos.">
+<title>Quadro Simpatia</title>
+<meta name="claude:search" content="Um quadro de tarefas para a equipe de um restaurante, em três colunas: A fazer, Fazendo e Feito. Cada tarefa tem um responsável (cozinheira, ajudante de cozinha, saladeira ou ajudante de salão), prioridade e prazo, e dá para filtrar o quadro por pessoa. Parece um quadro kanban de cozinha em marrom-bordô escuro com letras creme, no estilo de um letreiro clássico de restaurante.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Josefin+Sans:wght@400;600&family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <style>
-/* VOICE everyday work tool for a kitchen and dining-room team
-   IDEA the order rail in a restaurant kitchen, tickets pinned per station, in the sign's bordeaux
-   PICTURE the board itself, full width, under a bordeaux band carrying the title and team filter
-   COLOUR bordeaux #6b1a2c dominant band, white tickets, blush ground, one tag colour per station
-   TYPE Schibsted Grotesk 700 titles + Schibsted Grotesk text
+/* VOICE everyday work tool for a kitchen and dining-room team, in the restaurant's own brand
+   IDEA the restaurant's sign: deep brown-bordeaux board, cream serif lettering, ornament rules
+   PICTURE the board itself, full width, under a sign-like band carrying the name and team filter
+   COLOUR sign bordeaux #3b1715 dominant band, cream #f3dfb0 lettering, warm cream ground, white tickets
+   TYPE Playfair Display 700 for the name, Josefin Sans for the sign line, Schibsted Grotesk text
    LAYOUT band with title, counts and filter chips; add form; three columns; phone stacks columns */
-:root{color-scheme:light dark;--bord:#6b1a2c;--bord2:light-dark(#8c2a3f,#c06a7d);--bg:light-dark(#f5eef0,#1a1013);--ink:light-dark(#1d0f13,#f3e9ec);--panel:light-dark(#fff,#2a1a1f);--line:light-dark(#e2d2d7,#45303a);--soft:light-dark(#6f5a60,#b9a2a9);--col:light-dark(#ebdfe2,#22151a);--late:light-dark(#b3261e,#ff8a80)}
+:root{color-scheme:light dark;--bord:#3b1715;--cream:#f3dfb0;--bord2:light-dark(#7a2a22,#e0b98a);--bg:light-dark(#f8f1e4,#160b0a);--ink:light-dark(#2a1210,#f5e8d0);--panel:light-dark(#fff,#2a1816);--line:light-dark(#e6d8bf,#4a2f2a);--soft:light-dark(#76605a,#bfa890);--col:light-dark(#efe3cd,#21110f);--late:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.top{background:var(--bord);color:#fff;padding:clamp(20px,3vw,36px) max(5vw,16px) 20px}
+.top{background:var(--bord);color:var(--cream);text-align:center;padding:clamp(20px,3vw,36px) max(5vw,16px) 20px}
 .band{padding:20px max(5vw,16px) 40px}
 .wrap{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
-.sum{margin:6px 0 16px;color:#f0d6dc}
-.sum b{color:#fff}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{background:transparent;color:#fff;border:1px solid #c98b99;border-radius:999px;padding:0 14px;min-height:40px;font-size:15px}
-.chip[aria-pressed=true]{background:#fff;color:var(--bord);border-color:#fff;font-weight:600}
-.chip i{font-style:normal;opacity:.75;margin-left:4px}
+h1{font:700 clamp(44px,8vw,72px)/1.05 "Playfair Display",Georgia,serif;letter-spacing:-.01em;margin:0}
+.since{font:400 14px/1 "Josefin Sans",system-ui,sans-serif;letter-spacing:.2em;margin:0 0 6px}
+.sub{font:600 clamp(14px,2.4vw,18px)/1.2 "Josefin Sans",system-ui,sans-serif;letter-spacing:.25em;margin:6px 0 0}
+.sub::before,.sub::after{content:"";display:inline-block;width:clamp(20px,6vw,60px);height:1px;background:currentColor;vertical-align:middle;margin:0 12px;opacity:.7}
+.sum{margin:14px 0 16px;color:#e3cfa6}
+.sum b{color:var(--cream)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{background:transparent;color:var(--cream);border:1px solid #8a6650;border-radius:999px;padding:0 14px;min-height:40px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--cream);color:var(--bord);border-color:var(--cream);font-weight:600}
+.chip i{font-style:normal;font-size:13px;display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;margin-left:8px;background:rgba(243,223,176,.18)}
+.chip[aria-pressed=true] i{background:rgba(59,23,21,.12)}
 form{display:flex;flex-wrap:wrap;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
 input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
 input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
@@ -36,7 +40,7 @@ input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);
 #r{flex:0 1 210px}
 #d{flex:0 1 160px}
 button{border:0;cursor:pointer}
-.go{background:var(--bord);color:#fff;padding:0 22px;font-weight:600}
+.go{background:var(--bord);color:var(--cream);padding:0 22px;font-weight:600}
 :focus-visible{outline:3px solid var(--bord2);outline-offset:2px}
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
 .col{background:var(--col);border-radius:12px;padding:12px;min-height:260px;border-top:5px solid var(--bord)}
@@ -59,7 +63,9 @@ button{border:0;cursor:pointer}
 </head>
 <body>
 <header class="top"><div class="wrap">
-<h1>Quadro do Restaurante</h1>
+<p class="since">DESDE 1995</p>
+<h1>Simpatia</h1>
+<p class="sub">Quadro de tarefas</p>
 <p class="sum" id="sum"></p>
 <div class="chips" id="chips" role="group" aria-label="Filtrar por responsável"></div>
 </div></header>
@@ -89,7 +95,7 @@ button{border:0;cursor:pointer}
 {
 const cols=["A fazer","Fazendo","Feito"];
 const team=[
-  {k:"coz",n:"Cozinheira",c:"#6b1a2c"},
+  {k:"coz",n:"Cozinheira",c:"#7a2a22"},
   {k:"aju",n:"Ajudante de cozinha",c:"#a33b52"},
   {k:"sal",n:"Saladeira",c:"#3f7a3a"},
   {k:"s1",n:"Ajudante de salão 1",c:"#8a5a12"},
