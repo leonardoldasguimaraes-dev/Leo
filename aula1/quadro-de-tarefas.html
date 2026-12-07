@@ -3,103 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quadro de Tarefas</title>
-<meta name="claude:search" content="Um quadro de tarefas de trabalho em três colunas: A fazer, Fazendo e Feito. A pessoa adiciona tarefas com prioridade e prazo, move cada uma entre as colunas e apaga as concluídas. Parece um quadro kanban de escritório, com cartões brancos sobre fundo de pedra e destaque vermelho tijolo.">
+<title>Quadro do Restaurante</title>
+<meta name="claude:search" content="Um quadro de tarefas para a equipe de um restaurante, em três colunas: A fazer, Fazendo e Feito. Cada tarefa tem um responsável (cozinheira, ajudante de cozinha, saladeira ou ajudante de salão), prioridade e prazo, e dá para filtrar o quadro por pessoa. Parece um quadro kanban de cozinha em cor bordô, com cartões brancos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <style>
-/* VOICE work: calm, ordered, a tool used every day
-   IDEA the cork board by the office door, cards pinned in three columns
-   PICTURE the board itself, full width under a modest title
-   COLOUR stone ground, black ink, white panels, brick accent for urgent
+/* VOICE everyday work tool for a kitchen and dining-room team
+   IDEA the order rail in a restaurant kitchen, tickets pinned per station, in the sign's bordeaux
+   PICTURE the board itself, full width, under a bordeaux band carrying the title and team filter
+   COLOUR bordeaux #6b1a2c dominant band, white tickets, blush ground, one tag colour per station
    TYPE Schibsted Grotesk 700 titles + Schibsted Grotesk text
-   LAYOUT title and add form across the top, three equal columns below; phone stacks columns */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eeeae4);--panel:light-dark(#fff,#24211e);--line:light-dark(#cfcac2,#3a3632);--soft:light-dark(#6b655d,#a8a196);--brick:#c8371e;--col:light-dark(#dcd8d1,#1f1c19)}
+   LAYOUT band with title, counts and filter chips; add form; three columns; phone stacks columns */
+:root{color-scheme:light dark;--bord:#6b1a2c;--bord2:light-dark(#8c2a3f,#c06a7d);--bg:light-dark(#f5eef0,#1a1013);--ink:light-dark(#1d0f13,#f3e9ec);--panel:light-dark(#fff,#2a1a1f);--line:light-dark(#e2d2d7,#45303a);--soft:light-dark(#6f5a60,#b9a2a9);--col:light-dark(#ebdfe2,#22151a);--late:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.top{background:var(--bord);color:#fff;padding:clamp(20px,3vw,36px) max(5vw,16px) 20px}
+.band{padding:20px max(5vw,16px) 40px}
 .wrap{max-width:1240px;margin:0 auto}
-header{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
-.sum{color:var(--soft);margin:6px 0 0}
-.sum b{color:var(--ink)}
-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.sum{margin:6px 0 16px;color:#f0d6dc}
+.sum b{color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:transparent;color:#fff;border:1px solid #c98b99;border-radius:999px;padding:0 14px;min-height:40px;font-size:15px}
+.chip[aria-pressed=true]{background:#fff;color:var(--bord);border-color:#fff;font-weight:600}
+.chip i{font-style:normal;opacity:.75;margin-left:4px}
+form{display:flex;flex-wrap:wrap;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
 input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
 input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
 #t{flex:1 1 240px}
-#d{flex:0 1 170px}
+#r{flex:0 1 210px}
+#d{flex:0 1 160px}
 button{border:0;cursor:pointer}
-.go{background:var(--ink);color:var(--bg);padding:0 20px;font-weight:600}
-:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.go{background:var(--bord);color:#fff;padding:0 22px;font-weight:600}
+:focus-visible{outline:3px solid var(--bord2);outline-offset:2px}
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
-.col{background:var(--col);border-radius:12px;padding:12px;min-height:260px}
+.col{background:var(--col);border-radius:12px;padding:12px;min-height:260px;border-top:5px solid var(--bord)}
 .col h2{font-size:18px;margin:4px 4px 12px;display:flex;justify-content:space-between}
 .col h2 span{color:var(--soft);font-weight:400}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
-.card.alta{border-left:5px solid var(--brick)}
-.card p{margin:0 0 6px;font-weight:600;overflow-wrap:anywhere}
+.card.alta{border-left:5px solid var(--bord2)}
+.card p{margin:6px 0;font-weight:600;overflow-wrap:anywhere}
 .done p{text-decoration:line-through;color:var(--soft)}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;color:#fff}
 .meta{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 12px}
-.late{color:var(--brick);font-weight:600}
+.late{color:var(--late);font-weight:600}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .acts button{background:var(--bg);color:var(--ink);padding:0 12px;min-height:40px;font-size:14px}
-.acts .x{margin-left:auto;color:var(--brick)}
+.acts .x{margin-left:auto;color:var(--late)}
 .empty{color:var(--soft);font-size:14px;padding:16px 4px}
 .note{font-size:13px;color:var(--soft);margin-top:16px}
 @media(max-width:700px){.board{grid-template-columns:minmax(0,1fr)}.col{min-height:0}}
 </style>
 </head>
 <body>
-<main class="band"><div class="wrap">
-<header>
-<div>
-<h1>Quadro de tarefas</h1>
+<header class="top"><div class="wrap">
+<h1>Quadro do Restaurante</h1>
 <p class="sum" id="sum"></p>
-</div>
-</header>
+<div class="chips" id="chips" role="group" aria-label="Filtrar por responsável"></div>
+</div></header>
+<main class="band"><div class="wrap">
 <form id="f">
-<input id="t" placeholder="Nova tarefa, por exemplo: enviar relatório" required maxlength="120" aria-label="Tarefa">
+<input id="t" placeholder="Nova tarefa, por exemplo: repor gelo" required maxlength="120" aria-label="Tarefa">
+<select id="r" aria-label="Responsável"></select>
 <select id="p" aria-label="Prioridade"><option value="normal">Prioridade normal</option><option value="alta">Prioridade alta</option></select>
 <input id="d" type="date" aria-label="Prazo">
 <button class="go">Adicionar</button>
 </form>
 <div class="board" id="board"></div>
-<p class="note" id="note">As tarefas de exemplo podem ser apagadas. Tudo o que você muda fica salvo.</p>
+<p class="note" id="note">As tarefas que já aparecem são exemplos e podem ser apagadas. Tudo o que você muda fica salvo.</p>
 </div></main>
 <script type="application/json" id="data">{"tasks":[
-{"id":1,"t":"Responder e-mails de clientes","p":"alta","d":"","s":0},
-{"id":2,"t":"Preparar pauta da reunião de segunda","p":"normal","d":"","s":0},
-{"id":3,"t":"Atualizar planilha de vendas","p":"alta","d":"","s":1},
-{"id":4,"t":"Organizar arquivos da pasta compartilhada","p":"normal","d":"","s":2}
-],"next":5}</script>
+{"id":1,"t":"Preparar os molhos do dia","r":"coz","p":"alta","d":"","s":1},
+{"id":2,"t":"Conferir o estoque de carnes e anotar o que falta","r":"coz","p":"normal","d":"","s":0},
+{"id":3,"t":"Descascar e picar os legumes do almoço","r":"aju","p":"alta","d":"","s":1},
+{"id":4,"t":"Lavar as panelas e organizar a pia","r":"aju","p":"normal","d":"","s":0},
+{"id":5,"t":"Montar as saladas do almoço","r":"sal","p":"alta","d":"","s":0},
+{"id":6,"t":"Higienizar as folhas","r":"sal","p":"normal","d":"","s":2},
+{"id":7,"t":"Arrumar mesas, toalhas e talheres","r":"s1","p":"alta","d":"","s":1},
+{"id":8,"t":"Varrer e passar pano no salão","r":"s2","p":"normal","d":"","s":2},
+{"id":9,"t":"Repor guardanapos, sal e azeite nas mesas","r":"s3","p":"normal","d":"","s":0}
+],"next":10}</script>
 <script>
 {
 const cols=["A fazer","Fazendo","Feito"];
-const raw=document.getElementById("data").textContent;
-const state=JSON.parse(raw);
-const board=document.getElementById("board");
+const team=[
+  {k:"coz",n:"Cozinheira",c:"#6b1a2c"},
+  {k:"aju",n:"Ajudante de cozinha",c:"#a33b52"},
+  {k:"sal",n:"Saladeira",c:"#3f7a3a"},
+  {k:"s1",n:"Ajudante de salão 1",c:"#8a5a12"},
+  {k:"s2",n:"Ajudante de salão 2",c:"#2f5d8a"},
+  {k:"s3",n:"Ajudante de salão 3",c:"#5c4a8a"}
+];
+const who=k=>team.find(x=>x.k===k)||{n:"Sem responsável",c:"#777"};
+const state=JSON.parse(document.getElementById("data").textContent);
+const board=document.getElementById("board"),chips=document.getElementById("chips");
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const today=()=>{const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")};
-const fmt=d=>{const [y,m,dd]=d.split("-");return dd+"/"+m};
-let art=null,timer=null;
+const fmt=d=>{const p=d.split("-");return p[2]+"/"+p[1]};
+let art=null,timer=null,filter="all";
+
+document.getElementById("r").innerHTML=team.map(x=>`<option value="${x.k}">${x.n}</option>`).join("");
 
 const render=()=>{
   const td=today();
+  const open=k=>state.tasks.filter(x=>x.s<2&&(k==="all"||x.r===k)).length;
+  chips.innerHTML=[{k:"all",n:"Todos"}].concat(team).map(x=>`<button class="chip" data-k="${x.k}" aria-pressed="${filter===x.k}">${x.n}<i>${open(x.k)}</i></button>`).join("");
+  const shown=state.tasks.filter(x=>filter==="all"||x.r===filter);
   board.innerHTML=cols.map((name,i)=>{
-    const list=state.tasks.filter(x=>x.s===i).sort((a,b)=>(a.p==="alta"?0:1)-(b.p==="alta"?0:1));
+    const list=shown.filter(x=>x.s===i).sort((a,b)=>(a.p==="alta"?0:1)-(b.p==="alta"?0:1));
     const cards=list.map(x=>{
-      const late=x.d&&x.d<td&&x.s<2;
+      const w=who(x.r),late=x.d&&x.d<td&&x.s<2;
       return `<div class="card ${x.p==="alta"?"alta":""} ${x.s===2?"done":""}">
+<span class="tag" style="background:${w.c}">${w.n}</span>
 <p>${esc(x.t)}</p>
 <div class="meta">${x.p==="alta"?"<span>Prioridade alta</span>":""}${x.d?`<span class="${late?"late":""}">${late?"Atrasada · ":"Prazo "}${esc(fmt(x.d))}</span>`:""}</div>
-<div class="acts">${x.s>0?`<button data-a="back" data-id="${x.id}">← ${cols[x.s-1]}</button>`:""}${x.s<2?`<button data-a="fwd" data-id="${x.id}">${cols[x.s+1]} →</button>`:""}<button class="x" data-a="del" data-id="${x.id}" aria-label="Apagar">Apagar</button></div>
+<div class="acts">${x.s>0?`<button data-a="back" data-id="${x.id}">← ${cols[x.s-1]}</button>`:""}${x.s<2?`<button data-a="fwd" data-id="${x.id}">${cols[x.s+1]} →</button>`:""}<button class="x" data-a="del" data-id="${x.id}">Apagar</button></div>
 </div>`}).join("");
     return `<section class="col"><h2>${name} <span>${list.length}</span></h2>${cards||'<div class="empty">Nenhuma tarefa aqui.</div>'}</section>`;
   }).join("");
-  const open=state.tasks.filter(x=>x.s<2).length,done=state.tasks.length-open;
-  document.getElementById("sum").innerHTML=`<b>${open}</b> em aberto · <b>${done}</b> concluída${done===1?"":"s"}`;
+  const o=state.tasks.filter(x=>x.s<2).length,dn=state.tasks.length-o;
+  document.getElementById("sum").innerHTML=`<b>${o}</b> tarefa${o===1?"":"s"} em aberto · <b>${dn}</b> concluída${dn===1?"":"s"}`;
 };
 
 const save=()=>{
@@ -107,8 +132,7 @@ const save=()=>{
   clearTimeout(timer);
   timer=setTimeout(()=>{
     const doc=document.documentElement.cloneNode(true);
-    doc.querySelector("#board").innerHTML="";
-    doc.querySelector("#sum").innerHTML="";
+    ["#board","#sum","#chips","#r"].forEach(s=>doc.querySelector(s).innerHTML="");
     doc.querySelector("#data").textContent=JSON.stringify(state).replace(/</g,"\\u003c");
     art.publish("<!DOCTYPE html>\n"+doc.outerHTML).catch(()=>{});
   },800);
@@ -116,11 +140,18 @@ const save=()=>{
 
 document.getElementById("f").addEventListener("submit",e=>{
   e.preventDefault();
-  const t=document.getElementById("t"),p=document.getElementById("p"),d=document.getElementById("d");
+  const t=document.getElementById("t"),r=document.getElementById("r"),p=document.getElementById("p"),d=document.getElementById("d");
   const v=t.value.trim();if(!v)return;
-  state.tasks.push({id:state.next++,t:v,p:p.value,d:d.value,s:0});
+  state.tasks.push({id:state.next++,t:v,r:r.value,p:p.value,d:d.value,s:0});
   t.value="";d.value="";p.value="normal";
   render();save();t.focus();
+});
+
+chips.addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b)return;
+  filter=b.dataset.k;
+  if(filter!=="all")document.getElementById("r").value=filter;
+  render();
 });
 
 board.addEventListener("click",e=>{
