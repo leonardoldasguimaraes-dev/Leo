@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cartão Simpatia</title><style>@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Josefin+Sans:wght@400;600;700&display=swap');
+:root{--b:#3b1715;--c:#f3dfb0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{position:relative;overflow:hidden;break-after:page}
+.dark{background:var(--b);color:var(--c)}
+.light{background:var(--c);color:var(--b)}
+.frame{position:absolute;border:0.4mm solid currentColor;opacity:.85}
+.frame::after{content:"";position:absolute;inset:1.2mm;border:0.15mm solid currentColor}
+.logo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.5em}
+.tq{font:600 1em/1 "Josefin Sans",sans-serif;letter-spacing:.18em}
+.since{display:flex;align-items:center;gap:.7em;font:400 .9em/1 "Josefin Sans",sans-serif;letter-spacing:.18em}
+.since i{display:block;width:2.2em;height:.1em;background:currentColor}
+.since u{display:block;width:1.2em}
+.name{font:700 4.4em/.95 "Playfair Display",Georgia,serif}
+.name b{font-size:1.25em}
+.sub{display:flex;align-items:center;gap:.7em;font:600 1.05em/1 "Josefin Sans",sans-serif;letter-spacing:.2em}
+.orn{width:3.2em;height:1em}
+.hat{width:3.4em;height:2.8em}
+.row{display:flex;align-items:center;gap:.6em}
+.ico{width:1.2em;height:1.2em;flex:none}
+@page{size:96mm 56mm;margin:0}
+.page{width:96mm;height:56mm;font-size:1.75mm;display:flex;align-items:center;justify-content:center}
+.frame{inset:7mm}
+.back{flex-direction:column;align-items:stretch;padding:0 13mm;gap:2.4mm}
+.back h3{font:700 5.4mm/1 "Playfair Display",Georgia,serif;text-align:center}
+.back .line{height:.15mm;background:currentColor;opacity:.5}
+.back .row{font:600 3mm/1.15 "Josefin Sans",sans-serif;gap:2.2mm}
+.back .row .ico{width:4mm;height:4mm}
+.back .row small{display:block;font-weight:400;font-size:2.2mm;letter-spacing:.08em;opacity:.8;margin-bottom:.4mm}</style></head><body><svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="hat" viewBox="0 0 64 52"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 32C5 32 4 15 16 16C17 4 32 2 35 11C40 2 55 6 51 18C61 19 59 34 48 32L48 44H16Z"/><path d="M16 37H48"/><path d="M26 24v8M38 24v8"/></g></symbol>
+<symbol id="orn" viewBox="0 0 64 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 10C10 2 18 4 16 10C14 15 8 13 10 9"/><path d="M16 10H60"/><path d="M30 10C34 5 40 5 42 10C40 15 34 15 30 10"/></g></symbol>
+<symbol id="wa" viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.6 7.6c.4-.4 1-.4 1.2.1l.8 1.8c.1.3 0 .6-.2.8l-.6.6c.6 1.3 1.6 2.3 2.9 2.9l.6-.6c.2-.2.5-.3.8-.2l1.8.8c.5.2.5.8.1 1.2l-.7.7c-.6.6-1.6.7-2.4.3-2.2-1.1-3.9-2.8-5-5-.4-.8-.3-1.8.3-2.4Z" fill="currentColor"/></symbol>
+<symbol id="ig" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></g><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+</defs></svg><div class="page dark"><div class="frame"></div><div class="logo">
+<p class="tq">TRADIÇÃO E QUALIDADE</p>
+<svg class="hat"><use href="#hat"/></svg>
+<p class="since"><i></i>DESDE<i></i><u></u><i></i>1995<i></i></p>
+<p class="name"><b>S</b>impatia</p>
+<p class="sub"><svg class="orn"><use href="#orn"/></svg>BAR E RESTAURANTE<svg class="orn" style="transform:scaleX(-1)"><use href="#orn"/></svg></p>
+</div></div>
+<div class="page light back"><div class="frame"></div>
+<h3>Simpatia</h3><div class="line"></div>
+<div class="row"><svg class="ico"><use href="#clock"/></svg><span><small>ALMOÇO TODOS OS DIAS</small>Segunda a segunda, das 11h às 15h</span></div>
+<div class="row"><svg class="ico"><use href="#wa"/></svg><span><small>WHATSAPP</small>(24) 99877-2510</span></div>
+<div class="row"><svg class="ico"><use href="#ig"/></svg><span><small>INSTAGRAM</small>@bar_erestaurantesimpatia</span></div>
+</div></body></html>
