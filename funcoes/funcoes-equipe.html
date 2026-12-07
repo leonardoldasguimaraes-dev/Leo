@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Funções da Equipe</title>
-<meta name="claude:search" content="Lista de funções da equipe de um restaurante para marcar: regras de higiene para todas e as tarefas da cozinheira, da ajudante de cozinha, da saladeira e das ajudantes de salão, incluindo buffet e marmitex para entrega. A pessoa marca o que cada uma faz, acrescenta tarefas próprias e baixa um PDF por pessoa para imprimir e assinar. Visual de cardápio clássico em marrom-bordô e creme.">
+<meta name="claude:search" content="Lista de funções da equipe de um restaurante para marcar: orientações de uniforme, touca e higiene, regras de higiene para todas e as tarefas da cozinheira, da ajudante de cozinha, da saladeira e das ajudantes de salão, incluindo buffet e marmitex para entrega. A pessoa marca o que cada uma faz, acrescenta tarefas próprias e baixa um PDF por pessoa para imprimir e assinar. Visual de cardápio clássico em marrom-bordô e creme.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Josefin+Sans:wght@400;600&family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <style>
@@ -56,6 +56,10 @@ li .del{border:0;background:none;color:var(--soft);font:inherit;font-size:14px;m
 .msg{font-size:14px;color:var(--acc);width:100%;margin:0}
 .msg:empty{display:none}
 .src{font-size:13px;color:var(--soft);margin-top:16px}
+.av{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:14px 16px;margin:0 0 16px}
+.av h3{font:700 20px/1.2 "Playfair Display",Georgia,serif;margin:0 0 8px}
+.av p{margin:0 0 8px;font-size:15px}
+.av p:last-child{margin:0;font-weight:600}
 </style>
 </head>
 <body>
@@ -91,7 +95,10 @@ regras:[
 "Avisar a responsável se estiver com diarreia, febre, vômito, ferida nas mãos ou outro problema de saúde",
 "Usar avental e não sair para a rua com o uniforme de trabalho",
 "Chegar no horário e avisar faltas com antecedência",
-"Tratar clientes e colegas com educação e simpatia"],
+"Tratar clientes e colegas com educação e simpatia",
+"Ter um uniforme reserva e trocar sempre que sujar durante o serviço",
+"Usar a touca durante todo o turno, sem nenhum fio de cabelo para fora",
+"Não usar perfume forte nem maquiagem pesada no trabalho"],
 coz:[
 "Planejar o cardápio do dia junto com a gerência",
 "Conferir o estoque e fazer a lista de compras",
@@ -159,6 +166,14 @@ salao:[
 "Ajudar a montar e fechar os marmitex para entrega",
 "Conferir a quantidade de marmitex de cada firma antes da entrega"]
 };
+const AV={t:"Uniforme, touca e higiene: compromisso de todas",p:[
+["","No Simpatia, a comida que servimos é o nosso nome. Por isso, a higiene começa em cada uma de nós, todos os dias."],
+["Uniforme sempre limpo.","Venha trabalhar com o uniforme lavado, sem manchas e sem cheiro. Tenha um uniforme reserva e troque sempre que sujar durante o serviço. O uniforme é só para o trabalho: vista ao chegar e tire antes de ir embora. Avental limpo e sapato fechado também fazem parte."],
+["Touca o tempo todo.","Na cozinha e em qualquer lugar onde se mexe com comida, o cabelo fica preso e totalmente coberto pela touca, do começo ao fim do turno. Nenhum fio de cabelo para fora."],
+["Higiene pessoal.","Banho tomado, unhas curtas, limpas e sem esmalte, sem perfume forte e sem maquiagem pesada. Nada de anéis, aliança, pulseiras, relógio, brincos ou piercing durante o trabalho. Lave bem as mãos sempre que voltar ao seu posto."],
+["Limpe enquanto trabalha.","Bancada, piso, utensílios, banheiro e salão limpos mostram cuidado com o cliente e evitam contaminação. Sujou, limpou."],
+["","Quem cuida da higiene cuida da saúde do cliente, das colegas e do restaurante. Contamos com você!"]]};
+const avHtml=`<div class="av"><h3>${AV.t}</h3>${AV.p.map(([b,t])=>`<p>${b?`<b>${b}</b> `:""}${t}</p>`).join("")}</div>`;
 const P=[
 {k:"regras",n:"Toda a equipe",r:"Regras de higiene e conduta que valem para todas",l:"regras"},
 {k:"beth",n:"Beth",r:"Cozinheira",l:"coz"},
@@ -183,8 +198,8 @@ const render=()=>{
   const p=P.find(x=>x.k===cur),s=ticks(cur),list=items(cur);
   const salao=p.l==="salao";
   $("sheet").innerHTML=`<h2>${esc(p.n)}</h2><p class="role">${esc(p.r)}</p>
-<p class="hint">${cur==="regras"?"Essas regras entram no topo do PDF de cada pessoa.":"Marque o que ela faz no Simpatia. Só o que estiver marcado vai para o PDF."}</p>
-<div class="tools"><button data-t="all">Marcar todas</button><button data-t="none">Desmarcar todas</button>${salao?`<button data-t="copy">Copiar para as outras do salão</button>`:""}</div>
+<p class="hint">${cur==="regras"?"Este texto sobre uniforme, touca e higiene sai no PDF de todas. As regras marcadas abaixo também.":"Marque o que ela faz no Simpatia. Só o que estiver marcado vai para o PDF."}</p>
+${cur==="regras"?avHtml:""}<div class="tools"><button data-t="all">Marcar todas</button><button data-t="none">Desmarcar todas</button>${salao?`<button data-t="copy">Copiar para as outras do salão</button>`:""}</div>
 <ul>${list.map(x=>`<li><label><input type="checkbox" data-id="${x.id}" ${s.includes(x.id)?"checked":""}><span>${esc(x.t)}${x.mine?'<span class="mine">sua</span>':""}</span></label>${x.mine?`<button class="del" data-del="${x.id}" aria-label="Apagar tarefa">Apagar</button>`:""}</li>`).join("")}</ul>
 <form class="addf" id="addf"><input id="newt" maxlength="200" placeholder="${cur==="regras"?"Acrescentar uma regra":"Acrescentar uma tarefa para "+esc(p.n)}" aria-label="Nova tarefa"><button>Acrescentar</button></form>`;
   const tot=P.slice(1).reduce((a,x)=>a+chosen(x.k).length,0);
@@ -256,14 +271,31 @@ const pdfFor=keys=>{
       doc.setDrawColor(230,216,191);doc.line(M,y+2,W-M,y+2);y+=9;
       doc.setFont("helvetica","normal");doc.setFontSize(11);
       list.forEach(x=>{
+        doc.setFont("helvetica","normal");doc.setFontSize(11);
         const lines=doc.splitTextToSize(x.t,TW-9);
-        if(y+lines.length*5>270){doc.addPage();head();y=40}
+        if(y+lines.length*5>270){doc.addPage();head();y=40;doc.setFont("helvetica","normal");doc.setFontSize(11)}
         doc.setDrawColor(122,42,34);doc.rect(M,y-3.6,4,4);
         doc.text(lines,M+8,y);y+=lines.length*5+2.6;
       });
       y+=4;
     };
+    const avBlock=()=>{
+      if(y>235){doc.addPage();head();y=40}
+      doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(122,42,34);doc.text(AV.t,M,y);doc.setTextColor(42,18,16);
+      doc.setDrawColor(230,216,191);doc.line(M,y+2,W-M,y+2);y+=8;
+      doc.setFontSize(10.5);
+      AV.p.forEach(([b,t])=>{
+        doc.setFontSize(10.5);doc.setFont("helvetica","normal");
+        const lines=doc.splitTextToSize(t,TW);
+        const need=(b?5:0)+lines.length*4.8;
+        if(y+need>272){doc.addPage();head();y=40;doc.setFontSize(10.5)}
+        if(b){doc.setFont("helvetica","bold");doc.text(b,M,y);y+=5}
+        doc.setFont("helvetica","normal");doc.text(lines,M,y);y+=lines.length*4.8+2.4;
+      });
+      y+=4;
+    };
     if(k!=="regras")section("O que você faz no Simpatia",chosen(k));
+    avBlock();
     section("Regras de higiene e conduta para toda a equipe",chosen("regras"));
     if(y>250){doc.addPage();head();y=40}
     y=Math.max(y+8,250);
