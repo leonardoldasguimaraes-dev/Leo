@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadro de Tarefas</title>
+<meta name="claude:search" content="Um quadro de tarefas de trabalho em três colunas: A fazer, Fazendo e Feito. A pessoa adiciona tarefas com prioridade e prazo, move cada uma entre as colunas e apaga as concluídas. Parece um quadro kanban de escritório, com cartões brancos sobre fundo de pedra e destaque vermelho tijolo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+/* VOICE work: calm, ordered, a tool used every day
+   IDEA the cork board by the office door, cards pinned in three columns
+   PICTURE the board itself, full width under a modest title
+   COLOUR stone ground, black ink, white panels, brick accent for urgent
+   TYPE Schibsted Grotesk 700 titles + Schibsted Grotesk text
+   LAYOUT title and add form across the top, three equal columns below; phone stacks columns */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#eeeae4);--panel:light-dark(#fff,#24211e);--line:light-dark(#cfcac2,#3a3632);--soft:light-dark(#6b655d,#a8a196);--brick:#c8371e;--col:light-dark(#dcd8d1,#1f1c19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sum{color:var(--soft);margin:6px 0 0}
+.sum b{color:var(--ink)}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+#t{flex:1 1 240px}
+#d{flex:0 1 170px}
+button{border:0;cursor:pointer}
+.go{background:var(--ink);color:var(--bg);padding:0 20px;font-weight:600}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.col{background:var(--col);border-radius:12px;padding:12px;min-height:260px}
+.col h2{font-size:18px;margin:4px 4px 12px;display:flex;justify-content:space-between}
+.col h2 span{color:var(--soft);font-weight:400}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.card.alta{border-left:5px solid var(--brick)}
+.card p{margin:0 0 6px;font-weight:600;overflow-wrap:anywhere}
+.done p{text-decoration:line-through;color:var(--soft)}
+.meta{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 12px}
+.late{color:var(--brick);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.acts button{background:var(--bg);color:var(--ink);padding:0 12px;min-height:40px;font-size:14px}
+.acts .x{margin-left:auto;color:var(--brick)}
+.empty{color:var(--soft);font-size:14px;padding:16px 4px}
+.note{font-size:13px;color:var(--soft);margin-top:16px}
+@media(max-width:700px){.board{grid-template-columns:minmax(0,1fr)}.col{min-height:0}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+<header>
+<div>
+<h1>Quadro de tarefas</h1>
+<p class="sum" id="sum"></p>
+</div>
+</header>
+<form id="f">
+<input id="t" placeholder="Nova tarefa, por exemplo: enviar relatório" required maxlength="120" aria-label="Tarefa">
+<select id="p" aria-label="Prioridade"><option value="normal">Prioridade normal</option><option value="alta">Prioridade alta</option></select>
+<input id="d" type="date" aria-label="Prazo">
+<button class="go">Adicionar</button>
+</form>
+<div class="board" id="board"></div>
+<p class="note" id="note">As tarefas de exemplo podem ser apagadas. Tudo o que você muda fica salvo.</p>
+</div></main>
+<script type="application/json" id="data">{"tasks":[
+{"id":1,"t":"Responder e-mails de clientes","p":"alta","d":"","s":0},
+{"id":2,"t":"Preparar pauta da reunião de segunda","p":"normal","d":"","s":0},
+{"id":3,"t":"Atualizar planilha de vendas","p":"alta","d":"","s":1},
+{"id":4,"t":"Organizar arquivos da pasta compartilhada","p":"normal","d":"","s":2}
+],"next":5}</script>
+<script>
+{
+const cols=["A fazer","Fazendo","Feito"];
+const raw=document.getElementById("data").textContent;
+const state=JSON.parse(raw);
+const board=document.getElementById("board");
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const today=()=>{const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")};
+const fmt=d=>{const [y,m,dd]=d.split("-");return dd+"/"+m};
+let art=null,timer=null;
+
+const render=()=>{
+  const td=today();
+  board.innerHTML=cols.map((name,i)=>{
+    const list=state.tasks.filter(x=>x.s===i).sort((a,b)=>(a.p==="alta"?0:1)-(b.p==="alta"?0:1));
+    const cards=list.map(x=>{
+      const late=x.d&&x.d<td&&x.s<2;
+      return `<div class="card ${x.p==="alta"?"alta":""} ${x.s===2?"done":""}">
+<p>${esc(x.t)}</p>
+<div class="meta">${x.p==="alta"?"<span>Prioridade alta</span>":""}${x.d?`<span class="${late?"late":""}">${late?"Atrasada · ":"Prazo "}${esc(fmt(x.d))}</span>`:""}</div>
+<div class="acts">${x.s>0?`<button data-a="back" data-id="${x.id}">← ${cols[x.s-1]}</button>`:""}${x.s<2?`<button data-a="fwd" data-id="${x.id}">${cols[x.s+1]} →</button>`:""}<button class="x" data-a="del" data-id="${x.id}" aria-label="Apagar">Apagar</button></div>
+</div>`}).join("");
+    return `<section class="col"><h2>${name} <span>${list.length}</span></h2>${cards||'<div class="empty">Nenhuma tarefa aqui.</div>'}</section>`;
+  }).join("");
+  const open=state.tasks.filter(x=>x.s<2).length,done=state.tasks.length-open;
+  document.getElementById("sum").innerHTML=`<b>${open}</b> em aberto · <b>${done}</b> concluída${done===1?"":"s"}`;
+};
+
+const save=()=>{
+  if(!art)return;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    const doc=document.documentElement.cloneNode(true);
+    doc.querySelector("#board").innerHTML="";
+    doc.querySelector("#sum").innerHTML="";
+    doc.querySelector("#data").textContent=JSON.stringify(state).replace(/</g,"\\u003c");
+    art.publish("<!DOCTYPE html>\n"+doc.outerHTML).catch(()=>{});
+  },800);
+};
+
+document.getElementById("f").addEventListener("submit",e=>{
+  e.preventDefault();
+  const t=document.getElementById("t"),p=document.getElementById("p"),d=document.getElementById("d");
+  const v=t.value.trim();if(!v)return;
+  state.tasks.push({id:state.next++,t:v,p:p.value,d:d.value,s:0});
+  t.value="";d.value="";p.value="normal";
+  render();save();t.focus();
+});
+
+board.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;
+  const id=+b.dataset.id,x=state.tasks.find(k=>k.id===id);if(!x)return;
+  if(b.dataset.a==="fwd")x.s++;
+  else if(b.dataset.a==="back")x.s--;
+  else state.tasks=state.tasks.filter(k=>k.id!==id);
+  render();save();
+});
+
+render();
+if(window.claude&&window.claude.use){
+  window.claude.use("artifact").then(a=>{
+    art=a;
+    if(!a)document.getElementById("note").textContent="Nesta visualização as mudanças não ficam salvas.";
+  }).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
