@@ -522,9 +522,9 @@ $("lgFechar").onclick=()=>$("login").close();
 $("lgSair").onclick=()=>{ setQuem(""); $("login").close(); status("Ninguém no caixa agora.","ok"); };
 $("lgLista").addEventListener("click",e=>{ const b=e.target.closest("[data-lg]"); if(!b) return; const id=b.dataset.lg;
   if(id==="leo"){ lgSel="leo"; lgRender(); $("lgSenha").focus(); return; }
-  setQuem(logins[id]); $("login").close(); status(`Entrou como ${logins[id]}.`,"ok"); setTimeout(()=>cigAbrir(),300); });
+  setQuem(logins[id]); $("login").close(); status(`Entrou como ${logins[id]}.`,"ok"); setTimeout(cigAbreDia,300); });
 function lgEntrar(){ if($("lgSenha").value.trim()!=="1105"){ status("Senha errada.","err"); $("lgSenha").value=""; $("lgSenha").focus(); return; }
-  setQuem("Leonardo@"); $("login").close(); status("Entrou como Leonardo, com modo Léo.","ok"); setTimeout(()=>cigAbrir(),300); }
+  setQuem("Leonardo@"); $("login").close(); status("Entrou como Leonardo, com modo Léo.","ok"); setTimeout(cigAbreDia,300); }
 $("lgEntrar").onclick=lgEntrar;
 $("lgSenha").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); lgEntrar(); } });
 $("lgSalvar").onclick=async ()=>{ if(!ADMIN()||!db) return; const v1=$("lgV1").value.trim()||"Visitante 1", v2=$("lgV2").value.trim()||"Visitante 2";
@@ -807,7 +807,7 @@ function cigVendidos(){ const r={}; CIGS.forEach(c=>r[c]=0); if(!cigCfg) return 
 const cigEsperado=()=>{ const v=cigVendidos(), b=cigCfg?.base||{}, r={}; CIGS.forEach(c=>{ if(c in b) r[c]=b[c]-v[c]; }); return r; };
 function renderCig(){ const b=$("cigBtn"); if(!b) return; if(!cigCfg||!quemNome()){ b.hidden=true; return; } b.hidden=false;
   const h=(Date.now()-(cigCfg.em||0))/3600000, v=cigVendidos(), tot=Object.values(v).reduce((a,x)=>a+x,0);
-  b.className="cigbtn"+(h<2?" ok":""); b.textContent=`🚬 Conferir cigarros · última conferência ${h<1?"há menos de 1 hora":`há ${Math.floor(h)} h`}${cigCfg.por?` (${cigCfg.por})`:""} · vendeu ${tot} maço${tot===1?"":"s"} desde então`; }
+  b.className="cigbtn"+(new Date(cigCfg.em||0).toDateString()===new Date().toDateString()?" ok":""); b.textContent=`🚬 Conferir cigarros · última conferência ${h<1?"há menos de 1 hora":`há ${Math.floor(h)} h`}${cigCfg.por?` (${cigCfg.por})`:""} · vendeu ${tot} maço${tot===1?"":"s"} desde então`; }
 function cigAbrir(){ if(!cigCfg||!db) return; const esp=cigEsperado(), adm=ADMIN(), v=cigVendidos();
   const lista=CIGS.filter(c=>c in esp);
   $("cigSub").textContent=`Siga a ordem do mostruário (casa 1 vazia). Digite quantos maços tem de cada. Última conferência: ${new Date(cigCfg.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${cigCfg.por?` (${cigCfg.por})`:""}.`;
@@ -858,6 +858,8 @@ $("cigRelOk").onclick=async()=>{ if(!db||!cigPend) return; const {linhas,d}=cigP
     status(d.length?`Conferência salva com diferença em ${d.length} cigarro${d.length>1?"s":""}. O Léo vai ver.`:"Cigarros conferidos: tudo bateu.",d.length?"err":"ok"); }
   catch(err){ b.disabled=false; $("cigRelTxt").textContent="NÃO SALVOU: "+(err?.message||err?.code)+"\n\n"+cigPend.txt; } };
 $("cigBtn").onclick=cigAbrir;
+/* abre sozinha só na abertura do caixa (primeira entrada do dia, se ainda não conferiu hoje) e no fechamento do caixa */
+function cigAbreDia(){ if(!cigCfg) return; const d=new Date(cigCfg.em||0), dd=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; if(dd<hoje()) cigAbrir(); }
 function render(){ try{ renderGarr(); renderCig(); }catch(e){ console.error(e); } try{ renderRet(); renderQb(); }catch(e){ console.error(e); } const adm=ADMIN(), eu=norm(quemNome()); const q=adm?$("busca").value.trim():""; resumo(); try{ renderFcx(); }catch(e){ console.error(e); }
   $("lhSec").hidden=!adm&&!eu;
   // visitante: só o que ele mesmo lançou hoje (abriu ou fechou)
@@ -965,7 +967,7 @@ async function avisaClaude(dia){ const el=$("fcxEnvio"); let mcp=null; try{ mcp=
   catch(err){ const c=err?.code||"";
     el.textContent= c==="not_in_manifest"||c==="approval_required" ? "Envio não autorizado. Toque em Salvar de novo e permita o Claude Code quando o claude.ai perguntar, ou avise o Claude." : c==="server_not_connected" ? "O Claude Code não está conectado neste aparelho. Avise o Claude que o caixa foi fechado." : "Não consegui avisar o Claude ("+(c||"erro")+"). Avise que o caixa foi fechado.";
     el.className="note err"; } }
-$("fcxDlgOk").onclick=()=>$("fcxDlg").close();
+$("fcxDlgOk").onclick=()=>{ $("fcxDlg").close(); setTimeout(()=>cigAbrir(),300); };
 $("fcxDlgCopy").onclick=async ()=>{ try{ await navigator.clipboard.writeText(fcxTxt); $("fcxDlgCopy").textContent="Copiado!"; }catch{ $("fcxDlgCopy").textContent="Não copiou"; } setTimeout(()=>{ $("fcxDlgCopy").textContent="Copiar resumo"; },2000); };
 $("fcxCopiar").onclick=async ()=>{ renderFcx(); try{ await navigator.clipboard.writeText(fcxTxt); $("fcxCopiar").textContent="Copiado!"; }catch{ $("fcxCopiar").textContent="Não copiou"; } setTimeout(()=>{ $("fcxCopiar").textContent="Copiar resumo"; },2000); };
 
