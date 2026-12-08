@@ -473,7 +473,7 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
     <p class="hint">Lançou errado? Avise o Léo. Correções e exclusões são feitas só por ele.</p>
     <div class="chips soadm" id="filtro" role="group" aria-label="Mostrar"><button type="button" class="chip" data-v="tudo" aria-pressed="true">Total do dia</button><button type="button" class="chip" data-v="com" aria-pressed="false">Comandas</button><button type="button" class="chip" data-v="bal" aria-pressed="false">Balcão</button><button type="button" class="chip" data-v="ret" aria-pressed="false">Retiradas</button><button type="button" class="chip" data-v="qb" aria-pressed="false">Quebras</button></div>
     <div class="resumo soadm" id="resumo"></div>
-    <div class="soadm"><p class="hint" style="margin:8px 0 0">Garrafas de pinga: doses vendidas desde que encheu (15 por garrafa). Encheu? Toque em "Enchi".</p><div class="garr" id="garr"></div></div>
+    <div class="soadm"><p class="hint" style="margin:8px 0 0">Garrafas de pinga: doses vendidas desde que encheu (15 por garrafa). Encheu? Toque em "Enchi". Cigarro avulso: unidades vendidas do maço aberto (20 por maço). Abriu outro? Toque em "Abri".</p><div class="garr" id="garr"></div></div>
     <div class="field soadm"><input id="busca" type="search" placeholder="Buscar: amarela 5, branca 12, Nei, Brahma…" autocomplete="off" aria-label="Buscar lançamento"></div>
     <div class="lista" id="lista"><div class="vazio">Carregando…</div></div>
   </div>
@@ -816,8 +816,13 @@ function garrContas(){ const r={}; GARRAFAS.forEach(g=>r[g]=0); const nG=GARRAFA
   return r; }
 function renderGarr(){ const c=garrContas(), cheias=GARRAFAS.filter(g=>garrTs[g]&&c[g]>=DOSES_GARRAFA);
   $("garrAviso").hidden=!cheias.length; $("garrAviso").textContent=cheias.length?`Encher garrafa: ${cheias.join(", ")} (já vendeu ${DOSES_GARRAFA} doses)`:"";
-  $("garr").innerHTML=GARRAFAS.map(g=>garrTs[g]?`<div class="g${c[g]>=DOSES_GARRAFA?" cheia":""}"><span>${esc(g)} <b>${c[g]}/${DOSES_GARRAFA}</b></span><button type="button" class="btn" data-enchi="${esc(g)}">Enchi</button></div>`:`<div class="g"><span>${esc(g)} <b>—</b></span><button type="button" class="btn" data-enchi="${esc(g)}">Enchi</button></div>`).join(""); }
-$("garr").addEventListener("click",async e=>{ const b=e.target.closest("[data-enchi]"); if(!b||!db||!ADMIN()) return; const g=b.dataset.enchi;
+  $("garr").innerHTML=GARRAFAS.map(g=>garrTs[g]?`<div class="g${c[g]>=DOSES_GARRAFA?" cheia":""}"><span>${esc(g)} <b>${c[g]}/${DOSES_GARRAFA}</b></span><button type="button" class="btn" data-enchi="${esc(g)}">Enchi</button></div>`:`<div class="g"><span>${esc(g)} <b>—</b></span><button type="button" class="btn" data-enchi="${esc(g)}">Enchi</button></div>`).join("")+varTile();
+  const vv=varCfg?varVendidos():0, vu=varCfg?.unidades||20; if(varCfg&&vv>=vu){ $("garrAviso").hidden=false; $("garrAviso").textContent=($("garrAviso").textContent?$("garrAviso").textContent+" · ":"")+`Maço de ${varCfg.marca||"cigarro"} avulso acabou (${vv} de ${vu})`; } }
+function varTile(){ if(!varCfg) return ""; const v=varVendidos(), u=varCfg.unidades||20; return `<div class="g${v>=u?" cheia":""}"><span>Avulso ${esc(varCfg.marca||"")} <b>${v}/${u}</b></span><button type="button" class="btn" data-abri="1">Abri</button></div>`; }
+$("garr").addEventListener("click",async e=>{ if(e.target.closest("[data-abri]")){ if(!db||!ADMIN()) return; const m=varCfg?.marca||"Marlboro";
+    if(!await perg(`Abriu um maço novo de ${m} para avulso? A contagem volta para 0 de 20.`)) return;
+    try{ await db.collection("config").doc("varejo").set({marca:m,unidades:20,em:Date.now(),por:quemNome()}); status(`Avulso ${m}: maço novo, contagem zerada.`,"ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } return; }
+  const b=e.target.closest("[data-enchi]"); if(!b||!db||!ADMIN()) return; const g=b.dataset.enchi;
   if(!await perg(`Encheu a garrafa de ${g}? A contagem volta para 0.`)) return;
   try{ await db.collection("config").doc("garrafas").set({ts:{...garrTs,[g]:Date.now()}}); status(`${g}: garrafa cheia, contagem zerada.`,"ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } });
 $("maqBtn").onclick=async()=>{ if(!db) return; if(!ADMIN()){ status("Só o Léo troca a máquina.","err"); return; } const novo=!maqRest;
@@ -840,11 +845,10 @@ function varVendidos(){ if(!varCfg) return 0; const em=varCfg.em||0; let n=0;
     for(const d of its){ const mm=/^(\d+)x\s+(.*)$/.exec(String(d).trim()); if(norm(mm?mm[2]:d).trim()==="cigarro varejo") n+=mm?Number(mm[1]):1; } }
   return n; }
 const varResta=()=>varCfg?(varCfg.unidades||0)-varVendidos():null;
-const varTxt=()=>varCfg?`Avulso ${varCfg.marca||""}: ${varResta()} unidade${varResta()===1?"":"s"} no maço aberto`:"";
+const varTxt=()=>varCfg?`Avulso ${varCfg.marca||""}: ${varVendidos()} de ${varCfg.unidades||20} vendidos (sobram ${varResta()})`:"";
 function pintaVar(){ const el=$("cigVar"); if(!el) return; if(!varCfg){ el.hidden=true; return; } el.hidden=false;
-  el.innerHTML=`<span>🚬 <b>${esc(varTxt())}</b>${varVendidos()?` · vendeu ${varVendidos()}`:""}</span>${ADMIN()?`<button type="button" class="btn" id="varNovo">Abri maço novo (+20)</button>`:""}`;
-  const b=$("varNovo"); if(b) b.onclick=async()=>{ const r=varResta(); if(!await perg(`Abriu um maço novo de ${varCfg.marca||"cigarro"} para avulso? Fica ${r+20} unidades (${r} que sobraram + 20).`)) return;
-    try{ await db.collection("config").doc("varejo").set({marca:varCfg.marca||"Marlboro",unidades:r+20,em:Date.now(),por:quemNome()}); status("Maço novo anotado no avulso.","ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } }; }
+  el.innerHTML=`<span>🚬 Avulso ${esc(varCfg.marca||"")}: <b>${varVendidos()} de ${varCfg.unidades||20}</b> vendidos · sobram ${varResta()}</span>`;
+}
 function cigVendidos(){ const r={}; CIGS.forEach(c=>r[c]=0); if(!cigCfg) return r; const em=cigCfg.em||0, nC=CIGS.map(c=>[c,norm(c)]);
   for(const m of movs){ let t, its;
     if(m.tipo==="caderno"){ t=m.criadoEm||0; its=String(m.desc||"").split(/\s*[,+]\s*/); }
@@ -857,7 +861,7 @@ function cigVendidos(){ const r={}; CIGS.forEach(c=>r[c]=0); if(!cigCfg) return 
 const cigEsperado=()=>{ const v=cigVendidos(), b=cigCfg?.base||{}, r={}; CIGS.forEach(c=>{ if(c in b) r[c]=b[c]-v[c]; }); return r; };
 function renderCig(){ const b=$("cigBtn"); if(!b) return; if(!cigCfg||!quemNome()){ b.hidden=true; return; } b.hidden=false;
   const h=(Date.now()-(cigCfg.em||0))/3600000, v=cigVendidos(), tot=Object.values(v).reduce((a,x)=>a+x,0);
-  b.className="cigbtn"+(new Date(cigCfg.em||0).toDateString()===new Date().toDateString()?" ok":""); b.textContent=`🚬 Conferir cigarros · última conferência ${h<1?"há menos de 1 hora":`há ${Math.floor(h)} h`}${cigCfg.por?` (${cigCfg.por})`:""} · vendeu ${tot} maço${tot===1?"":"s"} desde então${varCfg?` · avulso ${varCfg.marca||""}: ${varResta()}`:""}`; try{ pintaVar(); }catch{} }
+  b.className="cigbtn"+(new Date(cigCfg.em||0).toDateString()===new Date().toDateString()?" ok":""); b.textContent=`🚬 Conferir cigarros · última conferência ${h<1?"há menos de 1 hora":`há ${Math.floor(h)} h`}${cigCfg.por?` (${cigCfg.por})`:""} · vendeu ${tot} maço${tot===1?"":"s"} desde então${varCfg?` · avulso ${varCfg.marca||""}: ${varVendidos()}/${varCfg.unidades||20}`:""}`; try{ pintaVar(); }catch{} }
 function cigAbrir(){ if(!cigCfg||!db) return; const esp=cigEsperado(), adm=ADMIN(), v=cigVendidos();
   const lista=CIGS.filter(c=>c in esp);
   $("cigSub").textContent=`Siga a ordem do mostruário (casa 1 vazia). Digite quantos maços tem de cada. Última conferência: ${new Date(cigCfg.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${cigCfg.por?` (${cigCfg.por})`:""}.`;
