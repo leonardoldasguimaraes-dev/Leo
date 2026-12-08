@@ -1,0 +1,148 @@
+<title>Avaliação do Cliente</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: questionário de uma coluna para o celular do cliente — topo bordô do Simpatia, perguntas em blocos curtos, três botões grandes por pergunta, envio pelo WhatsApp no fim */
+:root{
+  --bg:#F5F2F1; --surface:#FFFFFF; --sunk:#ECE6E5; --line:#DDD3D3;
+  --ink:#24181A; --muted:#6C5D60;
+  --brand:#6B1A2B; --brand-ink:#FBF2F4; --accent:#C9821A;
+  --bom:#1E7F4E; --med:#B7791F; --ruim:#B4382F; --wa:#1E7F4E;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#160F11; --surface:#211719; --sunk:#2B1F22; --line:#3C2C30; --ink:#F1E8EA; --muted:#AA9A9E;
+  --brand:#5A1524; --brand-ink:#FBEFF2; --accent:#E6A23C; --bom:#4CC487; --med:#E3B34C; --ruim:#F07368; --wa:#2E9E63; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#160F11; --surface:#211719; --sunk:#2B1F22; --line:#3C2C30; --ink:#F1E8EA; --muted:#AA9A9E;
+  --brand:#5A1524; --brand-ink:#FBEFF2; --accent:#E6A23C; --bom:#4CC487; --med:#E3B34C; --ruim:#F07368; --wa:#2E9E63; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body,button,input,textarea,label,a{touch-action:manipulation}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{background:var(--brand);color:var(--brand-ink);margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));
+  margin-top:calc(-1 * env(safe-area-inset-top,0px));padding:calc(env(safe-area-inset-top,0px) + 26px) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
+.top .in{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.top small{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;font-weight:600}
+.top h1{font-size:clamp(26px,7vw,34px);line-height:1.1}
+.top p{margin:0;opacity:.88;max-width:46ch}
+.prog{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.prog .bar{flex:1;height:8px;border-radius:999px;background:var(--sunk);overflow:hidden}
+.prog .bar b{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.bloco{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.bloco h2{font-size:18px;padding:14px 16px 4px}
+.q{padding:14px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.bloco h2+.q{border-top:0}
+.q .t{font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:13px 4px;font-size:15px;font-weight:700;color:var(--muted)}
+.opt[data-v="Bom"][aria-pressed="true"]{border-color:var(--bom);background:color-mix(in srgb,var(--bom) 16%,var(--surface));color:var(--bom)}
+.opt[data-v="Pode melhorar"][aria-pressed="true"]{border-color:var(--med);background:color-mix(in srgb,var(--med) 18%,var(--surface));color:var(--med)}
+.opt[data-v="Ruim"][aria-pressed="true"]{border-color:var(--ruim);background:color-mix(in srgb,var(--ruim) 14%,var(--surface));color:var(--ruim)}
+.nps{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.nps button{border:2px solid var(--line);background:var(--bg);border-radius:9px;padding:10px 0;font-weight:700;font-size:14px;color:var(--muted)}
+.nps button[aria-pressed="true"]{border-color:var(--brand);background:var(--brand);color:var(--brand-ink)}
+.npsl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+@media (max-width:380px){.nps{grid-template-columns:repeat(6,1fr)}}
+textarea,input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;min-width:0}
+textarea{min-height:64px;resize:vertical}
+.why{font-size:14px}
+.btn{border:0;border-radius:14px;padding:17px;font-weight:700;font-size:17px;text-align:center;text-decoration:none;display:block;width:100%}
+.btn.primary{background:var(--accent);color:#1A1205}
+.btn.wa{background:var(--wa);color:#fff}
+.btn.sec{background:var(--sunk);color:var(--ink)}
+.note{font-size:13px;color:var(--muted);text-align:center}
+.fim{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px 16px;display:flex;flex-direction:column;gap:12px}
+.fim h2{font-size:24px}
+.fim textarea{min-height:220px;font-size:13.5px;font-family:ui-monospace,Menlo,monospace}
+.msg{font-size:14px;font-weight:600;color:var(--bom);text-align:center;min-height:20px}
+.falta{font-size:14px;color:var(--ruim);text-align:center}
+</style>
+
+<header class="top"><div class="in">
+  <small>Restaurante Simpatia · Volta Redonda</small>
+  <h1>Como foi sua visita?</h1>
+  <p>Leva uns 3 minutos. Sua opinião ajuda a gente a melhorar a comida, o atendimento e o salão.</p>
+</div></header>
+
+<div class="wrap">
+  <div class="prog" id="prog"><span id="progT">0 de 0</span><span class="bar"><b id="progB"></b></span></div>
+  <form id="form" novalidate style="display:flex;flex-direction:column;gap:16px"></form>
+  <section class="fim" id="fim" hidden>
+    <h2>Obrigado pela avaliação!</h2>
+    <p style="margin:0">Toque no botão verde para mandar suas respostas para o Léo pelo WhatsApp.</p>
+    <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+    <button type="button" class="btn sec" id="copyBtn">Copiar respostas</button>
+    <div class="msg" id="copyMsg"></div>
+    <textarea id="resumo" readonly aria-label="Suas respostas"></textarea>
+    <button type="button" class="btn sec" id="voltar">Voltar e mudar alguma resposta</button>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* Número do WhatsApp do Léo (só dígitos, com 55 e DDD). Vazio: o cliente escolhe o contato. */
+const WHATS="";
+const OPC=["Bom","Pode melhorar","Ruim"];
+const BLOCOS=[
+ ["Chegada",[["c1","A fachada e a entrada estavam limpas e bem cuidadas?"],["c2","Dava para ver o cardápio do dia e os preços?"],["c3","Você foi bem recebido quando chegou?"]]],
+ ["Salão",[["s1","Chão, mesas e cadeiras estavam limpos?"],["s2","A mesa estava limpa quando você sentou?"],["s3","Temperatura, cheiro e barulho estavam agradáveis?"],["s4","Guardanapo, palito e temperos estavam limpos e abastecidos?"]]],
+ ["Banheiro",[["b1","O banheiro estava limpo e sem cheiro?"],["b2","Tinha papel, sabonete e papel toalha?"]]],
+ ["Equipe e atendimento",[["e1","Os funcionários estavam bem apresentados: uniforme limpo e cabelo preso?"],["a1","O tempo de espera foi bom?"],["a2","O atendente foi educado e soube explicar o cardápio?"],["a3","Seu pedido veio certo?"],["a4","A conta veio certa e foi rápido pagar?"]]],
+ ["Comida",[["f1","O prato estava bonito e caprichado?"],["f2","A comida estava quente?"],["f3","Sabor e tempero"],["f4","A porção foi justa pelo preço?"],["f5","A bebida estava gelada?"]]]
+];
+const ALL=BLOCOS.flatMap(([,qs])=>qs);
+const resp={}, why={}; let nps=null;
+
+$("form").innerHTML=BLOCOS.map(([n,qs])=>`<section class="bloco"><h2>${n}</h2>${qs.map(([id,t])=>`<div class="q" data-id="${id}"><span class="t">${esc(t)}</span>
+  <div class="opts" role="group" aria-label="${esc(t)}">${OPC.map(o=>`<button type="button" class="opt" data-v="${o}" aria-pressed="false">${o}</button>`).join("")}</div>
+  <textarea class="why" id="w-${id}" maxlength="200" placeholder="O que aconteceu? (opcional)" hidden></textarea></div>`).join("")}</section>`).join("")+
+ `<section class="bloco"><h2>Para terminar</h2>
+  <div class="q"><span class="t">De 0 a 10, quanto você indicaria o Simpatia para um amigo?</span>
+   <div class="nps" id="nps" role="group" aria-label="Nota de 0 a 10">${Array.from({length:11},(_,i)=>`<button type="button" data-n="${i}" aria-pressed="false">${i}</button>`).join("")}</div>
+   <div class="npsl"><span>Não indicaria</span><span>Com certeza</span></div></div>
+  <div class="q"><label class="t" for="gostou">O que você mais gostou?</label><textarea id="gostou" maxlength="300"></textarea></div>
+  <div class="q"><label class="t" for="mudar">O que a gente deveria mudar primeiro?</label><textarea id="mudar" maxlength="300"></textarea></div>
+  <div class="q"><label class="t" for="nome">Seu nome (opcional)</label><input type="text" id="nome" maxlength="40" autocomplete="off"></div>
+ </section>
+ <div class="falta" id="falta"></div>
+ <button type="submit" class="btn primary">Concluir avaliação</button>`;
+
+function prog(){const n=ALL.filter(([id])=>resp[id]).length+(nps!=null?1:0), t=ALL.length+1;$("progT").textContent=`${n} de ${t}`;$("progB").style.width=(n/t*100)+"%";}
+$("form").addEventListener("click",e=>{
+  const o=e.target.closest(".opt");
+  if(o){const q=o.closest(".q"), id=q.dataset.id;resp[id]=resp[id]===o.dataset.v?null:o.dataset.v;
+    q.querySelectorAll(".opt").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===resp[id]));
+    q.querySelector("textarea").hidden=!(resp[id]==="Pode melhorar"||resp[id]==="Ruim");prog();return;}
+  const n=e.target.closest("#nps button");
+  if(n){nps=Number(n.dataset.n);$("nps").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.n)===nps));prog();}
+});
+function texto(){
+  const d=new Date(), dt=`${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;
+  const L=[`Avaliação do Restaurante Simpatia · ${dt}`];const nome=$("nome").value.trim();if(nome)L.push(`Cliente: ${nome}`);
+  for(const [n,qs] of BLOCOS){L.push("",n.toUpperCase());for(const [id,t] of qs){const w=$("w-"+id).value.trim();L.push(`- ${t} → ${resp[id]||"Sem resposta"}${w&&resp[id]&&resp[id]!=="Bom"?` (${w})`:""}`);}}
+  L.push("",`Indicaria (0 a 10): ${nps??"Sem resposta"}`);
+  const g=$("gostou").value.trim(), m=$("mudar").value.trim();
+  if(g)L.push(`Mais gostou: ${g}`); if(m)L.push(`Mudaria primeiro: ${m}`);
+  return L.join("\n");}
+$("form").onsubmit=e=>{e.preventDefault();
+  const falta=ALL.filter(([id])=>!resp[id]).length+(nps==null?1:0);
+  if(falta&&$("falta").dataset.arm!=="1"){$("falta").dataset.arm="1";$("falta").textContent=`Faltam ${falta} resposta(s). Toque em Concluir de novo para enviar assim mesmo.`;return;}
+  const t=texto();$("resumo").value=t;$("waBtn").href=`https://wa.me/${WHATS}?text=${encodeURIComponent(t)}`;
+  $("form").hidden=true;$("prog").hidden=true;$("fim").hidden=false;$("copyMsg").textContent="";window.scrollTo(0,0);};
+$("voltar").onclick=()=>{$("fim").hidden=true;$("form").hidden=false;$("prog").hidden=false;$("falta").dataset.arm="";$("falta").textContent="";};
+$("copyBtn").onclick=()=>{const t=$("resumo").value;
+  try{navigator.clipboard.writeText(t).then(()=>$("copyMsg").textContent="Copiado. Cole no WhatsApp do Léo.",()=>{$("resumo").select();$("copyMsg").textContent="Texto selecionado. Toque e copie.";});}
+  catch{$("resumo").select();$("copyMsg").textContent="Texto selecionado. Toque e copie.";}};
+prog();
+</script>
