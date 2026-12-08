@@ -1,0 +1,83 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Avisos do balcão</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800&display=swap">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff}
+body{font-family:Figtree,Arial,sans-serif;color:#16201B;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;display:flex;flex-direction:column;page-break-after:always;break-after:page}
+.page:last-child{page-break-after:auto;break-after:auto}
+.half{height:148.5mm;padding:8mm 10mm;display:flex;flex-direction:column;gap:4mm;position:relative}
+.half+.half{border-top:0.4mm dashed #9AA79D}
+.half+.half:before{content:"✂";position:absolute;top:-3.2mm;left:6mm;font-size:5mm;color:#9AA79D;background:#fff;padding:0 1mm}
+.top{background:#1F4D3A;color:#F3F5F1;border-radius:5mm;padding:5mm 8mm;display:flex;align-items:center;gap:6mm}
+.top .ic{font-size:15mm;line-height:1}
+.top h1{font-family:"Bricolage Grotesque",Arial,sans-serif;font-weight:800;font-size:15mm;line-height:.95;margin:0;letter-spacing:-.02em}
+.top p{margin:1.5mm 0 0;font-size:5mm;font-weight:600;opacity:.85}
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.5mm}
+.big{font-size:8.2mm;font-weight:700;line-height:1.25;text-align:center;margin:0}
+.big b{color:#C9821A}
+.ex{display:flex;flex-wrap:wrap;justify-content:center;gap:2.5mm}
+.ex span{font-family:"Bricolage Grotesque",Arial,sans-serif;font-weight:800;font-size:6.2mm;border:0.5mm solid #1F4D3A;color:#1F4D3A;border-radius:3mm;padding:1.6mm 3.6mm;white-space:nowrap}
+.ex span.no{border-color:#B4382F;color:#B4382F;text-decoration:line-through}
+.lbl{font-size:4.2mm;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#5E6E62;text-align:center;margin:0}
+.alert{background:#FFF4DE;border:0.5mm solid #E7C88C;border-radius:4mm;padding:3mm 5mm;font-size:6.6mm;font-weight:800;text-align:center;color:#16201B}
+.alert b{color:#B4382F}
+.thanks{text-align:right;font-family:"Bricolage Grotesque",Arial,sans-serif;font-weight:800;font-size:6mm;color:#1F4D3A;margin:0}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:4mm 5mm;margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:2.5mm;align-items:flex-start;font-size:5.2mm;font-weight:600;line-height:1.28}
+.steps li i{flex:none;font-style:normal;font-family:"Bricolage Grotesque",Arial,sans-serif;font-weight:800;font-size:5mm;width:7mm;height:7mm;border-radius:50%;background:#C9821A;color:#fff;display:flex;align-items:center;justify-content:center}
+.steps li b{color:#1F4D3A}
+.pay{display:flex;justify-content:center;gap:2mm;flex-wrap:wrap}
+.pay span{font-family:"Bricolage Grotesque",Arial,sans-serif;font-weight:800;font-size:5.2mm;background:#E8ECE6;border-radius:999px;padding:1.2mm 3.6mm}
+.pay span.f{background:#FBE3E0;color:#B4382F}
+</style></head><body>
+
+<div class="page">
+  <section class="half">
+    <div class="top"><span class="ic">🔢</span><div><h1>Comandas numeradas!</h1><p>Bar Simpatia · balcão</p></div></div>
+    <div class="body">
+      <p class="big">Use sempre a <b>próxima comanda</b>, na ordem.<br>Acabou o bloco? Continue do <b>número da anterior</b>.</p>
+      <div class="alert">Não pule número · Não rasgue · Não jogue fora.<br><b>Errou? Risque e guarde a comanda.</b></div>
+    </div>
+    <p class="thanks">Obrigada! :)</p>
+  </section>
+  <section class="half">
+    <div class="top"><span class="ic">📝</span><div><h1>Como preencher a comanda</h1><p>Todo mundo escreve igual</p></div></div>
+    <ul class="steps">
+      <li><i>1</i><span><b>Nome do cliente</b> ou mesa no topo.</span></li>
+      <li><i>2</i><span><b>Produto completo:</b> marca + tamanho. Ex.: BRAHMA LITRO, ANTARCTICA 600.</span></li>
+      <li><i>3</i><span><b>Pinga:</b> nome + cor. Ex.: SALINAS BRANCA, ESPECIAL AMARELA.</span></li>
+      <li><i>4</i><span><b>Refri:</b> nome + tamanho + normal ou zero. <b>Cigarro:</b> marca + cor.</span></li>
+      <li><i>5</i><span><b>Quantidade</b> em risquinhos. No 5º, risque atravessado.</span></li>
+      <li><i>6</i><span><b>Errou?</b> Faça um X em cima. Não apague, não rasgue.</span></li>
+      <li><i>7</i><span><b>Fechou:</b> escreva o TOTAL e a forma de pagamento.</span></li>
+      <li><i>8</i><span><b>Duas formas?</b> Escreva as duas com o valor de cada uma.</span></li>
+    </ul>
+    <div class="pay"><span>DIN</span><span>DÉB</span><span>CRÉD</span><span>PIX</span><span>VALE</span><span>ALELO</span><span class="f">FIADO + NOME</span></div>
+  </section>
+</div>
+
+<div class="page">
+  <section class="half">
+    <div class="top"><span class="ic">🥤</span><div><h1>Refrigerante</h1><p>Anote sempre assim</p></div></div>
+    <div class="body">
+      <p class="big"><b>Nome</b> / <b>tamanho</b> / <b>normal ou zero</b></p>
+      <p class="lbl">Exemplos</p>
+      <div class="ex"><span>COCA 200 ZERO</span><span>COCA LATA 350</span><span>COCA KS ZERO</span><span>COCA 1 LITRO</span><span>COCA 2 LITROS</span><span>GUARANÁ 200 ZERO</span></div>
+      <div class="ex"><span class="no">COCA</span><span class="no">REFRI</span><span class="no">1 COCA</span></div>
+    </div>
+    <p class="thanks">Obrigada! :)</p>
+  </section>
+  <section class="half">
+    <div class="top"><span class="ic">🚬</span><div><h1>Cigarro!!!</h1><p>Por favor, anote o nome e a cor</p></div></div>
+    <div class="body">
+      <p class="big">Anote a <b>marca</b> e a <b>cor</b> do maço.</p>
+      <div class="ex"><span>ROTHMANS GLOBAL VERMELHO</span><span>LUCKY BOX AZUL</span><span>KENT PRATA</span><span>DUNHILL DOURADO</span></div>
+      <div class="ex"><span class="no">CIGARRO</span><span class="no">1 MAÇO</span><span class="no">ROTHMANS</span></div>
+      <div class="alert">No cartão ou Pix: <b>acrescenta R$ 2,00</b></div>
+    </div>
+    <p class="thanks">Obrigada! :)</p>
+  </section>
+</div>
+</body></html>
