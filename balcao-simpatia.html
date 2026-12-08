@@ -51,6 +51,8 @@ dialog.cigdlg h2{font-family:var(--display);margin:0 0 4px;font-size:22px}
 .cigkeys button.ok{background:#2F6FDB;color:#fff;border-color:#2F6FDB}
 dialog.calcdlg{border:0;border-radius:var(--r);padding:16px;width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 16px);background:var(--surface);color:var(--ink)}
 dialog.calcdlg::backdrop{background:rgba(0,0,0,.45)}
+.cigvar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--sunk);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:16px}
+.cigvar .btn{width:auto;padding:8px 12px;font-size:14px}
 .calchd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .calchd h2{font-family:var(--display);margin:0;font-size:24px}
 .calchd .btn{width:auto;padding:6px 14px;font-size:15px}
@@ -257,6 +259,7 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
   <h2>🚬 Conferir cigarros</h2>
   <p class="note" id="cigSub">Conte o mostruário e digite quantos maços tem de cada.</p>
   <div class="cigl" id="cigL"></div>
+  <div class="cigvar" id="cigVar" hidden></div>
   <div class="note" id="cigRes"></div>
   <div class="lgrow"><button type="button" class="btn" id="cigDepois">Depois</button><button type="button" class="btn primary" id="cigSalvar">Salvar conferência</button></div>
   <div class="cigpad" id="cigPad" hidden>
@@ -826,7 +829,22 @@ $("maqBtn").onclick=async()=>{ if(!db) return; if(!ADMIN()){ status("Só o Léo 
 const CIG_ORDEM=["Rothmans roxo","Rothmans azul","Rothmans vermelho","Rothmans prata","Rothmans London","Rothmans colorido","Lucky Strike vermelho (box)","Lucky Strike azul (box)","Rothmans Global vermelho","Rothmans Global azul","Kent azul","Kent prata","Kent vermelho","Marlboro Forest Breeze","Lucky Strike Fresh Double Ice","Lucky Strike Fresh Ice","Dunhill vermelho","Dunhill azul","Lucky Strike azul American","Lucky Strike vermelho Original","Dunhill dourado","Isqueiro grande","Isqueiro pequeno"];
 const CIGS=PRODUTOS.map(p=>p[0]).filter(n=>/^(Rothmans|Lucky|Kent|Marlboro|Dunhill|Isqueiro)/.test(n)).sort((a,b)=>{ const i=x=>{ const k=CIG_ORDEM.indexOf(x); return k<0?999:k; }; return i(a)-i(b); });
 const CIG_CASA=n=>{ const k=CIG_ORDEM.indexOf(n); return k<0||/^Isqueiro/.test(n)?"":k+2; };
-let cigCfg=null;
+let cigCfg=null, varCfg=null;
+/* cigarro avulso: maço aberto para vender por unidade; cada "Cigarro varejo" lançado tira 1 */
+function varVendidos(){ if(!varCfg) return 0; const em=varCfg.em||0; let n=0;
+  for(const m of movs){ let t, its;
+    if(m.tipo==="caderno"){ t=m.criadoEm||0; its=String(m.desc||"").split(/\s*[,+]\s*/); }
+    else if(m.tipo==="comanda"){ t=m.fechadoEm||m.criadoEm||0; its=(m.itens||[]).map(x=>x.d||""); }
+    else continue;
+    if(t<=em) continue;
+    for(const d of its){ const mm=/^(\d+)x\s+(.*)$/.exec(String(d).trim()); if(norm(mm?mm[2]:d).trim()==="cigarro varejo") n+=mm?Number(mm[1]):1; } }
+  return n; }
+const varResta=()=>varCfg?(varCfg.unidades||0)-varVendidos():null;
+const varTxt=()=>varCfg?`Avulso ${varCfg.marca||""}: ${varResta()} unidade${varResta()===1?"":"s"} no maço aberto`:"";
+function pintaVar(){ const el=$("cigVar"); if(!el) return; if(!varCfg){ el.hidden=true; return; } el.hidden=false;
+  el.innerHTML=`<span>🚬 <b>${esc(varTxt())}</b>${varVendidos()?` · vendeu ${varVendidos()}`:""}</span>${ADMIN()?`<button type="button" class="btn" id="varNovo">Abri maço novo (+20)</button>`:""}`;
+  const b=$("varNovo"); if(b) b.onclick=async()=>{ const r=varResta(); if(!await perg(`Abriu um maço novo de ${varCfg.marca||"cigarro"} para avulso? Fica ${r+20} unidades (${r} que sobraram + 20).`)) return;
+    try{ await db.collection("config").doc("varejo").set({marca:varCfg.marca||"Marlboro",unidades:r+20,em:Date.now(),por:quemNome()}); status("Maço novo anotado no avulso.","ok"); }catch(err){ status("Não salvou: "+(err?.message||err?.code),"err"); } }; }
 function cigVendidos(){ const r={}; CIGS.forEach(c=>r[c]=0); if(!cigCfg) return r; const em=cigCfg.em||0, nC=CIGS.map(c=>[c,norm(c)]);
   for(const m of movs){ let t, its;
     if(m.tipo==="caderno"){ t=m.criadoEm||0; its=String(m.desc||"").split(/\s*[,+]\s*/); }
@@ -839,7 +857,7 @@ function cigVendidos(){ const r={}; CIGS.forEach(c=>r[c]=0); if(!cigCfg) return 
 const cigEsperado=()=>{ const v=cigVendidos(), b=cigCfg?.base||{}, r={}; CIGS.forEach(c=>{ if(c in b) r[c]=b[c]-v[c]; }); return r; };
 function renderCig(){ const b=$("cigBtn"); if(!b) return; if(!cigCfg||!quemNome()){ b.hidden=true; return; } b.hidden=false;
   const h=(Date.now()-(cigCfg.em||0))/3600000, v=cigVendidos(), tot=Object.values(v).reduce((a,x)=>a+x,0);
-  b.className="cigbtn"+(new Date(cigCfg.em||0).toDateString()===new Date().toDateString()?" ok":""); b.textContent=`🚬 Conferir cigarros · última conferência ${h<1?"há menos de 1 hora":`há ${Math.floor(h)} h`}${cigCfg.por?` (${cigCfg.por})`:""} · vendeu ${tot} maço${tot===1?"":"s"} desde então`; }
+  b.className="cigbtn"+(new Date(cigCfg.em||0).toDateString()===new Date().toDateString()?" ok":""); b.textContent=`🚬 Conferir cigarros · última conferência ${h<1?"há menos de 1 hora":`há ${Math.floor(h)} h`}${cigCfg.por?` (${cigCfg.por})`:""} · vendeu ${tot} maço${tot===1?"":"s"} desde então${varCfg?` · avulso ${varCfg.marca||""}: ${varResta()}`:""}`; try{ pintaVar(); }catch{} }
 function cigAbrir(){ if(!cigCfg||!db) return; const esp=cigEsperado(), adm=ADMIN(), v=cigVendidos();
   const lista=CIGS.filter(c=>c in esp);
   $("cigSub").textContent=`Siga a ordem do mostruário (casa 1 vazia). Digite quantos maços tem de cada. Última conferência: ${new Date(cigCfg.em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${cigCfg.por?` (${cigCfg.por})`:""}.`;
@@ -879,7 +897,7 @@ $("cigSalvar").onclick=()=>{ if(!db) return; const {linhas,falta}=cigLer();
     d.length?`⚠️ DIFERENÇA:\n${d.map(x=>`${x.n}: ${x.dif<0?`FALTOU ${-x.dif}`:`sobrou ${x.dif}`} (devia ${x.esperado}, tem ${x.contado})`).join("\n")}`:"✅ Tudo bateu.","",
     `Vendido no Balcão desde a última: ${vend.length?"\n"+vend.join("\n"):"nada"}`,
     ...(rep.length?["",`Repus: ${rep.map(x=>`${x.n} +${x.repus}`).join(", ")}`]:[]),
-    "",`Total no mostruário: ${linhas.filter(x=>!/^Isqueiro/.test(x.n)).reduce((t,x)=>t+x.contado,0)} maços · isqueiros: ${linhas.filter(x=>/^Isqueiro/.test(x.n)).reduce((t,x)=>t+x.contado,0)}`];
+    ...(varCfg?["",varTxt()]:[]),"",`Total no mostruário: ${linhas.filter(x=>!/^Isqueiro/.test(x.n)).reduce((t,x)=>t+x.contado,0)} maços · isqueiros: ${linhas.filter(x=>/^Isqueiro/.test(x.n)).reduce((t,x)=>t+x.contado,0)}`];
   cigPend={linhas,d,txt:L.join("\n")}; $("cigRelTxt").textContent=cigPend.txt; $("cigRelDlg").showModal(); };
 $("cigRelVolta").onclick=()=>$("cigRelDlg").close();
 $("cigRelCopy").onclick=async()=>{ const b=$("cigRelCopy"); try{ await navigator.clipboard.writeText(cigPend?.txt||""); b.textContent="Copiado!"; }catch{ b.textContent="Não copiou"; } setTimeout(()=>{ b.textContent="Copiar para WhatsApp"; },2000); };
@@ -1037,7 +1055,7 @@ setInterval(renderPonto,60000);
   const timer=setTimeout(()=>{ if(!db) { $("lista").innerHTML=`<div class="vazio">Não consegui conectar. Abra esta página pelo claude.ai, com a conta do bar.</div>`; } },10000);
   try{ db=await window.claude?.use?.("db"); }catch{ db=null; }
   if(!db){ clearTimeout(timer); $("lista").innerHTML=`<div class="vazio">Não consegui conectar. Abra esta página pelo claude.ai, com a conta do bar.</div>`; return; }
-  db.collection("config").onSnapshot(sn=>{ const cc=sn.docs.find(x=>x.id==="canceladas")?.data()||{}; canceladas={branca:(cc.branca||[]).map(Number),amarela:(cc.amarela||[]).map(Number)}; garrTs=sn.docs.find(x=>x.id==="garrafas")?.data()?.ts||{}; cigCfg=sn.docs.find(x=>x.id==="cigarros")?.data()||null; try{ renderCig(); }catch{} maqRest=!!sn.docs.find(x=>x.id==="maquina")?.data()?.rest; pintaMaq(); try{ renderGarr(); }catch{} const bq=sn.docs.find(x=>x.id==="bloqueio"); bloqueados=(bq?.data()?.nomes||[]).map(n=>norm(n).trim()).filter(Boolean);
+  db.collection("config").onSnapshot(sn=>{ const cc=sn.docs.find(x=>x.id==="canceladas")?.data()||{}; canceladas={branca:(cc.branca||[]).map(Number),amarela:(cc.amarela||[]).map(Number)}; garrTs=sn.docs.find(x=>x.id==="garrafas")?.data()?.ts||{}; cigCfg=sn.docs.find(x=>x.id==="cigarros")?.data()||null; varCfg=sn.docs.find(x=>x.id==="varejo")?.data()||null; try{ renderCig(); }catch{} maqRest=!!sn.docs.find(x=>x.id==="maquina")?.data()?.rest; pintaMaq(); try{ renderGarr(); }catch{} const bq=sn.docs.find(x=>x.id==="bloqueio"); bloqueados=(bq?.data()?.nomes||[]).map(n=>norm(n).trim()).filter(Boolean);
     const d=sn.docs.find(x=>x.id==="logins"), v=d?d.data():{};
     const ant={...logins}; logins={v1:v.v1||"Visitante 1",v2:v.v2||"Visitante 2"};
     const q=quemNome(); if(q&&q!=="Leonardo"){ if(q===ant.v1&&q!==logins.v1) setQuem(logins.v1); else if(q===ant.v2&&q!==logins.v2) setQuem(logins.v2); else if(!lgNomes().includes(q)) setQuem(""); }
