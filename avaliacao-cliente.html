@@ -65,6 +65,24 @@ textarea{min-height:64px;resize:vertical}
 .fim h2{font-size:24px}
 .fim textarea{min-height:220px;font-size:13.5px;font-family:ui-monospace,Menlo,monospace}
 .msg{font-size:14px;font-weight:600;color:var(--bom);text-align:center;min-height:20px}
+.obg{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:34px 18px;display:flex;flex-direction:column;gap:16px;text-align:center;align-items:center}
+.obg h2{font-size:28px}
+.obg p{margin:0;font-size:17px;max-width:32ch}
+.obg .cont{font-size:13px;color:var(--muted)}
+.leo{border:0;background:none;color:var(--muted);font-size:12px;padding:10px;align-self:center;opacity:.6}
+.pinbox{display:flex;flex-direction:column;gap:10px;max-width:280px;margin:0 auto;width:100%}
+.pinbox input{text-align:center;font-size:22px;letter-spacing:.3em}
+.res{display:flex;flex-direction:column;gap:12px}
+.rq{display:flex;flex-direction:column;gap:5px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.rq:first-child{border-top:0}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--sunk)}
+.stack i{display:block;height:100%}
+.leg{display:flex;gap:12px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.leg b{font-weight:700}
+.cm{font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.cm:first-child{border-top:0}
+.cm small{color:var(--muted)}
+.big{font-family:var(--display);font-size:40px;line-height:1}
 .falta{font-size:14px;color:var(--ruim);text-align:center}
 </style>
 
@@ -77,6 +95,21 @@ textarea{min-height:64px;resize:vertical}
 <div class="wrap">
   <div class="prog" id="prog"><span id="progT">0 de 0</span><span class="bar"><b id="progB"></b></span></div>
   <form id="form" novalidate style="display:flex;flex-direction:column;gap:16px"></form>
+  <section class="obg" id="obg" hidden>
+    <h2>Obrigado!</h2>
+    <p>Sua avaliação foi registrada. Pode devolver o celular.</p>
+    <button type="button" class="btn primary" id="prox">Próxima pessoa</button>
+    <span class="cont" id="cont"></span>
+  </section>
+  <section class="fim" id="leoPin" hidden>
+    <h2>Área do Léo</h2>
+    <div class="pinbox"><input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="Senha"><button type="button" class="btn primary" id="pinOk">Ver respostas</button><button type="button" class="btn sec" id="pinSair">Voltar</button><div class="falta" id="pinMsg"></div></div>
+  </section>
+  <section class="fim" id="leoRes" hidden>
+    <h2>Respostas dos clientes</h2>
+    <div id="resBody" class="res"></div>
+    <button type="button" class="btn sec" id="resSair">Fechar e voltar para a pesquisa</button>
+  </section>
   <section class="fim" id="fim" hidden>
     <h2>Obrigado pela avaliação!</h2>
     <p style="margin:0">Toque no botão verde para mandar suas respostas para o Léo pelo WhatsApp.</p>
@@ -86,6 +119,7 @@ textarea{min-height:64px;resize:vertical}
     <textarea id="resumo" readonly aria-label="Suas respostas"></textarea>
     <button type="button" class="btn sec" id="voltar">Voltar e mudar alguma resposta</button>
   </section>
+  <button type="button" class="leo" id="leoBtn">Área do Léo</button>
 </div>
 
 <script>
@@ -138,6 +172,7 @@ function texto(){
 $("form").onsubmit=e=>{e.preventDefault();
   const falta=ALL.filter(([id])=>!resp[id]).length+(nps==null?1:0);
   if(falta&&$("falta").dataset.arm!=="1"){$("falta").dataset.arm="1";$("falta").textContent=`Faltam ${falta} resposta(s). Toque em Concluir de novo para enviar assim mesmo.`;return;}
+  if(db){ salvarDb(); return; }
   const t=texto();$("resumo").value=t;$("waBtn").href=`https://wa.me/${WHATS}?text=${encodeURIComponent(t)}`;
   $("form").hidden=true;$("prog").hidden=true;$("fim").hidden=false;$("copyMsg").textContent="";window.scrollTo(0,0);};
 $("voltar").onclick=()=>{$("fim").hidden=true;$("form").hidden=false;$("prog").hidden=false;$("falta").dataset.arm="";$("falta").textContent="";};
@@ -145,4 +180,45 @@ $("copyBtn").onclick=()=>{const t=$("resumo").value;
   try{navigator.clipboard.writeText(t).then(()=>$("copyMsg").textContent="Copiado. Cole no WhatsApp do Léo.",()=>{$("resumo").select();$("copyMsg").textContent="Texto selecionado. Toque e copie.";});}
   catch{$("resumo").select();$("copyMsg").textContent="Texto selecionado. Toque e copie.";}};
 prog();
+
+/* ---------- modo celular de mão em mão: salva no app e limpa para a próxima pessoa ---------- */
+let db=null, respostas=[], resetT=null;
+const hojeISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+function telas(id){["form","prog","fim","obg","leoPin","leoRes"].forEach(x=>$(x).hidden=x!==id&&!(id==="form"&&x==="prog"));$("leoBtn").hidden=id!=="form";window.scrollTo(0,0);}
+function limpar(){for(const k in resp)delete resp[k];nps=null;
+  document.querySelectorAll(".opt,#nps button").forEach(b=>b.setAttribute("aria-pressed","false"));
+  document.querySelectorAll("textarea.why").forEach(t=>{t.value="";t.hidden=true;});
+  ["gostou","mudar","nome"].forEach(id=>$(id).value="");$("falta").dataset.arm="";$("falta").textContent="";prog();}
+async function salvarDb(){
+  const w={};for(const [id] of ALL){const v=$("w-"+id).value.trim();if(v&&resp[id]&&resp[id]!=="Bom")w[id]=v.slice(0,200);}
+  const r={};for(const [id] of ALL) if(resp[id]) r[id]=resp[id];
+  try{await db.collection("respostas").doc().set({em:Date.now(),dia:hojeISO(),resp:r,why:w,nps:nps,gostou:$("gostou").value.trim().slice(0,300),mudar:$("mudar").value.trim().slice(0,300),nome:$("nome").value.trim().slice(0,40)});}
+  catch(err){$("falta").textContent="Não consegui salvar. Verifique a internet e toque em Concluir de novo.";return;}
+  limpar();telas("obg");const n=respostas.filter(x=>x.dia===hojeISO()).length+1;$("cont").textContent=`Avaliações de hoje: ${n}`;
+  clearTimeout(resetT);resetT=setTimeout(()=>{if(!$("obg").hidden)telas("form");},20000);}
+$("prox").onclick=()=>{clearTimeout(resetT);telas("form");};
+$("leoBtn").onclick=()=>{$("pin").value="";$("pinMsg").textContent="";telas("leoPin");$("pin").focus();};
+$("pinSair").onclick=()=>telas("form");
+$("resSair").onclick=()=>telas("form");
+function pinOk(){if($("pin").value.trim()!=="1105"){$("pinMsg").textContent="Senha errada.";$("pin").value="";return;}renderRes();telas("leoRes");}
+$("pinOk").onclick=pinOk;$("pin").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();pinOk();}});
+function renderRes(){
+  const rs=respostas.slice().sort((a,b)=>b.em-a.em);
+  if(!db){$("resBody").innerHTML=`<p class="note">Sem conexão com o app. As respostas só ficam salvas abrindo pela sua conta do claude.ai.</p>`;return;}
+  if(!rs.length){$("resBody").innerHTML=`<p class="note">Nenhuma avaliação ainda.</p>`;return;}
+  const ns=rs.filter(x=>typeof x.nps==="number"), media=ns.length?(ns.reduce((t,x)=>t+x.nps,0)/ns.length):null;
+  const prom=ns.filter(x=>x.nps>=9).length, detr=ns.filter(x=>x.nps<=6).length;
+  let h=`<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end"><div><div class="big">${rs.length}</div><div class="note" style="text-align:left">avaliações</div></div>`+
+    (media!=null?`<div><div class="big">${media.toFixed(1).replace(".",",")}</div><div class="note" style="text-align:left">nota média (0 a 10)</div></div><div><div class="big">${Math.round((prom-detr)/ns.length*100)}</div><div class="note" style="text-align:left">NPS: quem deu 9 ou 10 menos quem deu de 0 a 6, em %</div></div>`:"")+`</div>`;
+  h+=`<div class="leg"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--bom)"></i> Bom</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--med)"></i> Pode melhorar</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--ruim)"></i> Ruim</span></div><div>`;
+  const linhas=ALL.map(([id,t])=>{const c={Bom:0,"Pode melhorar":0,Ruim:0};for(const x of rs){const v=x.resp?.[id];if(v in c)c[v]++;}const tot=c.Bom+c["Pode melhorar"]+c.Ruim;return {id,t,c,tot,ruim:tot?(c.Ruim*2+c["Pode melhorar"])/tot:0};}).sort((a,b)=>b.ruim-a.ruim);
+  for(const l of linhas){if(!l.tot)continue;const pc=k=>(l.c[k]/l.tot*100).toFixed(1);
+    const ws=rs.map(x=>x.why?.[l.id]).filter(Boolean);
+    h+=`<div class="rq"><span>${esc(l.t)}</span><span class="stack"><i style="width:${pc("Bom")}%;background:var(--bom)"></i><i style="width:${pc("Pode melhorar")}%;background:var(--med)"></i><i style="width:${pc("Ruim")}%;background:var(--ruim)"></i></span><span class="leg"><span><b>${l.c.Bom}</b> bom</span><span><b>${l.c["Pode melhorar"]}</b> pode melhorar</span><span><b>${l.c.Ruim}</b> ruim</span></span>${ws.map(w=>`<span class="leg">“${esc(w)}”</span>`).join("")}</div>`;}
+  h+=`</div>`;
+  const cms=rs.filter(x=>x.gostou||x.mudar);
+  if(cms.length) h+=`<h2 style="font-size:18px">Comentários</h2><div>${cms.map(x=>{const d=new Date(x.em);return `<div class="cm"><small>${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}${x.nome?` · ${esc(x.nome)}`:""}${typeof x.nps==="number"?` · nota ${x.nps}`:""}</small>${x.gostou?`<div>Gostou: ${esc(x.gostou)}</div>`:""}${x.mudar?`<div>Mudaria: ${esc(x.mudar)}</div>`:""}</div>`;}).join("")}</div>`;
+  $("resBody").innerHTML=h;}
+(async()=>{ if(!window.claude?.use) return; db=await window.claude.use("db").catch(()=>null); if(!db) return;
+  db.collection("respostas").onSnapshot(sn=>{respostas=sn.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.em&&x.resp);if(!$("leoRes").hidden)renderRes();},()=>{}); })();
 </script>
