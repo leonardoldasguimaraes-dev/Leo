@@ -49,6 +49,24 @@ dialog.cigdlg h2{font-family:var(--display);margin:0 0 4px;font-size:22px}
 .cigkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .cigkeys button{font-size:24px;font-weight:700;padding:12px 0;border-radius:12px;border:1px solid #ccc;background:var(--bg);color:inherit}
 .cigkeys button.ok{background:#2F6FDB;color:#fff;border-color:#2F6FDB}
+dialog.calcdlg{border:0;border-radius:var(--r);padding:16px;width:min(420px,calc(100vw - 24px));background:var(--surface);color:var(--ink)}
+dialog.calcdlg::backdrop{background:rgba(0,0,0,.45)}
+.calchd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.calchd h2{font-family:var(--display);margin:0;font-size:20px}
+.calchd .btn{width:auto;padding:6px 14px;font-size:15px}
+.calcdisp{background:var(--sunk);border-radius:12px;padding:10px 12px;text-align:right;margin-bottom:8px}
+.calcexp{font-family:var(--mono);font-size:15px;color:var(--muted);min-height:20px;word-break:break-all}
+.calcres{font-family:var(--mono);font-size:34px;font-weight:700;line-height:1.2}
+.calcfita{font-size:13px;color:var(--muted);text-align:left;margin-top:4px;max-height:60px;overflow:auto}
+.calcbusca{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:6px}
+.calcprods{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.calcprods:empty{display:none}
+.calcprods button{flex:none;white-space:nowrap;font-size:14px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
+.calckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calckeys button{font-size:24px;font-weight:700;padding:13px 0;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;touch-action:manipulation}
+.calckeys button.op{background:var(--sunk);color:var(--brand)}
+.calckeys button.eq{background:var(--pos);color:#fff;border-color:var(--pos);grid-row:span 2}
+.calckeys button.c{color:var(--neg)}
 .cigbtn{display:block;width:100%;margin:8px 0;padding:10px 12px;border-radius:12px;border:2px solid #c0392b;background:transparent;color:inherit;font-weight:700;font-size:15px;text-align:left}
 .cigbtn.ok{border-color:#888;font-weight:600}
 dialog.numdlg::backdrop{background:rgba(0,0,0,.45)}
@@ -199,7 +217,7 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
 <header class="top">
   <div class="wrap">
     <div><h1>Balcão Simpatia</h1><div class="dia" id="dia"></div></div>
-    <div class="toprt"><button type="button" class="quem ptop" id="somBtn" aria-pressed="true" title="Som ao tocar">🔊 Som</button><button type="button" class="quem ptop" id="ptTop" aria-expanded="false">Ponto<span class="ptdot" id="ptDot" hidden></span></button><button type="button" class="quem" id="quemBtn"><span class="lbl">No caixa:</span><b id="quemTxt">Entrar</b></button><input id="quem" type="hidden"><span class="admtop" id="admBar" hidden><b>Modo Léo</b><input type="date" id="diaSel" aria-label="Dia de trabalho" title="Dia em que os lançamentos entram"><button type="button" id="diaOntem">Ontem</button><button type="button" id="admSairBtn">Sair</button></span></div>
+    <div class="toprt"><button type="button" class="quem ptop" id="calcBtn" title="Calculadora">🧮 Calculadora</button><button type="button" class="quem ptop" id="somBtn" aria-pressed="true" title="Som ao tocar">🔊 Som</button><button type="button" class="quem ptop" id="ptTop" aria-expanded="false">Ponto<span class="ptdot" id="ptDot" hidden></span></button><button type="button" class="quem" id="quemBtn"><span class="lbl">No caixa:</span><b id="quemTxt">Entrar</b></button><input id="quem" type="hidden"><span class="admtop" id="admBar" hidden><b>Modo Léo</b><input type="date" id="diaSel" aria-label="Dia de trabalho" title="Dia em que os lançamentos entram"><button type="button" id="diaOntem">Ontem</button><button type="button" id="admSairBtn">Sair</button></span></div>
   </div>
 </header>
 
@@ -256,6 +274,20 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
 <dialog id="pergDlg" class="fcxdlg">
   <h2 id="pergTxt" style="font-size:19px"></h2>
   <div class="lgrow"><button type="button" class="btn" id="pergNao">Não</button><button type="button" class="btn primary" id="pergSim">Sim</button></div>
+</dialog>
+
+<dialog id="calcDlg" class="calcdlg" aria-label="Calculadora">
+  <div class="calchd"><h2>🧮 Calculadora</h2><button type="button" class="btn" id="calcX">Fechar</button></div>
+  <div class="calcdisp"><div class="calcexp" id="calcExp"></div><div class="calcres" id="calcRes">0</div><div class="calcfita" id="calcFita"></div></div>
+  <input class="calcbusca" id="calcBusca" placeholder="Somar produto: digite (ex.: brahma litro)" autocomplete="off">
+  <div class="calcprods" id="calcProds"></div>
+  <div class="calckeys" id="calcKeys">
+    <button type="button" class="c" data-k="C">C</button><button type="button" class="op" data-k="B">⌫</button><button type="button" class="op" data-k="/">÷</button><button type="button" class="op" data-k="*">×</button>
+    <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="op" data-k="-">−</button>
+    <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="op" data-k="+">+</button>
+    <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="eq" data-k="=">=</button>
+    <button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" data-k=",">,</button>
+  </div>
 </dialog>
 
 <main class="wrap">
@@ -1047,4 +1079,30 @@ setInterval(()=>{ if(db) render(); },60000);
   document.addEventListener("pointerup",e=>{ if(e.pointerType!=="mouse"&&alvo(e)) bip(); },true);
   document.addEventListener("keydown",e=>{ if(e.target.matches&&e.target.matches("input,textarea")) bip(); },true);
   pinta(); })();
+/* calculadora: só conta, não lança nada */
+let calcE="", calcN=[];
+const calcOps="+-*/", calcSim={"+":" + ","-":" − ","*":" × ","/":" ÷ "};
+function calcVal(e){ const t=e.match(/\d+(?:,\d*)?|,\d+|[+\-*/]/g)||[]; if(!t.length) return 0; while(t.length&&calcOps.includes(t[t.length-1])) t.pop();
+  const n=[], o=[]; let i=0; for(const x of t){ if(calcOps.includes(x)){ o.push(x); } else n.push(parseFloat(x.replace(",","."))||0); i++; }
+  const a=[n[0]], ops=[]; for(let k=0;k<o.length;k++){ const v=n[k+1]??0; if(o[k]==="*") a[a.length-1]*=v; else if(o[k]==="/") a[a.length-1]=v?a[a.length-1]/v:NaN; else { ops.push(o[k]); a.push(v); } }
+  let r=a[0]; ops.forEach((op,k)=>{ r=op==="+"?r+a[k+1]:r-a[k+1]; }); return Math.round(r*100)/100; }
+const calcFmt=v=>isFinite(v)?v.toLocaleString("pt-BR",{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2}):"erro";
+function calcPinta(){ $("calcExp").textContent=calcE.replace(/[+\-*/]/g,m=>calcSim[m]); const v=calcVal(calcE); $("calcRes").textContent=calcE?(isFinite(v)?brl.format(v):"erro"):"0";
+  $("calcFita").textContent=calcN.length?calcN.join(" · "):""; }
+function calcTecla(k){ const ult=calcE.slice(-1), num=calcE.split(/[+\-*/]/).pop();
+  if(k==="C"){ calcE=""; calcN=[]; }
+  else if(k==="B"){ calcE=calcE.slice(0,-1); if(!calcE) calcN=[]; }
+  else if(k==="="){ if(!calcE) return; const v=calcVal(calcE); if(!isFinite(v)) return; calcE=calcFmt(v).replace(/\./g,""); calcN=[]; }
+  else if(calcOps.includes(k)){ if(!calcE){ if(k!=="-") return; } else if(calcOps.includes(ult)) calcE=calcE.slice(0,-1); calcE+=k; }
+  else if(k===","){ if(num.includes(",")) return; calcE+=(num===""?"0,":","); }
+  else { if(num.includes(",")&&num.split(",")[1].length>=2) return; calcE+=k; }
+  calcPinta(); }
+function calcProd(nome,preco){ const ult=calcE.slice(-1); if(calcE&&!calcOps.includes(ult)) calcE+="+"; calcE+=calcFmt(preco).replace(/\./g,""); calcN.push(nome); $("calcBusca").value=""; calcBuscaPinta(); calcPinta(); }
+function calcBuscaPinta(){ const q=norm($("calcBusca").value).trim(), box=$("calcProds"); box.innerHTML=""; if(!q) return;
+  const ws=q.split(/\s+/); PRODUTOS.filter(p=>p[1]>0&&ws.every(w=>norm(p[0]).includes(w))).slice(0,8).forEach(p=>{ const b=document.createElement("button"); b.type="button"; b.textContent=`${p[0]} · ${brl.format(p[1])}`; b.onclick=()=>calcProd(p[0],p[1]); box.appendChild(b); }); }
+$("calcBtn").onclick=()=>{ precosDia(); calcPinta(); $("calcDlg").showModal(); };
+$("calcX").onclick=()=>$("calcDlg").close();
+$("calcKeys").addEventListener("pointerdown",e=>{ const b=e.target.closest("[data-k]"); if(!b) return; e.preventDefault(); calcTecla(b.dataset.k); });
+$("calcBusca").addEventListener("input",calcBuscaPinta);
+$("calcDlg").addEventListener("keydown",e=>{ if(e.target.id==="calcBusca") return; const m={"Enter":"=","Backspace":"B","Escape":null,"Delete":"C",".":",",",":","}; const k=e.key in m?m[e.key]:e.key; if(k&&/^[0-9+\-*/=,BC]$/.test(k)){ e.preventDefault(); calcTecla(k); } });
 </script>
