@@ -157,6 +157,7 @@ body.privado .ctape{filter:none}
 .empty b{color:var(--ink)}
 
 a.btn{text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
+.ftab a.btn.wa{background:#25D366;border-color:#1DA851;color:#fff;font-weight:700;padding:6px 10px;min-height:0;font-size:14px}
 a.btn.primary{color:#1A1205}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px}
 .btn:hover{background:var(--sunk)}
@@ -1782,6 +1783,12 @@ function baseAcrescimo(c){
   const comp=c.hist.filter(f=>f.tipo==="compra" && f.data>=ACR_INICIO && (ate? f.data>ate : true) && f.data<=today());
   return {base:Math.round(comp.reduce((t,f)=>t+f.valor,0)*100)/100, ate:comp.reduce((m,f)=>f.data>m?f.data:m,""), desde};
 }
+/* link do WhatsApp: com telefone abre a conversa da pessoa; sem telefone abre o WhatsApp para escolher o contato */
+function waLink(tel,txt){ return (telOk(tel)?`https://wa.me/${tel}`:"https://wa.me/")+"?text="+encodeURIComponent(txt||""); }
+function cobraMsg(nome,linhas,total,func){
+  const L=linhas.map(([m,v])=>`• ${m}: ${brl.format(v)}`).join("\n");
+  if(func) return `${saudacao()}! Tudo bem?\nSua conta aqui no bar está assim:\n${L}\nTotal: ${brl.format(total)}.\nEsse valor vai ser descontado no seu salário. Qualquer dúvida, fala comigo.\nObrigado!`;
+  return `${saudacao()}, ${nome.split(" ")[0]}! Tudo bem?\nPassando para lembrar da sua continha aqui no Simpatia:\n${L}\nTotal: ${brl.format(total)}.\nPode pagar no Pix ou aqui no bar. Obrigado, boa semana e fica com Deus!`; }
 function cobrancaText(c){
   const saud=saudacao(), lastPay=[...c.hist].reverse().find(f=>f.tipo==="pagamento");
   const acr=[...c.hist].reverse().find(f=>f.tipo==="acrescimo" && (!lastPay || (f.data>lastPay.data) || (f.data===lastPay.data && (f.criadoEm||0)>(lastPay.criadoEm||0))));
@@ -1859,8 +1866,8 @@ function renderFiados(){
   let rows=grp.filter(c=>fShowAll||tot(c)>0.009||cols.some(k=>temM(c,k))).filter(c=>!q||c.key.includes(q)).sort((a,b)=>tot(b)-tot(a)||a.nome.localeCompare(b.nome));
   const cel=(c,k)=>{ if(!temM(c,k)) return `<td class="vz">—</td>`; const a=abM(c,k); return a<=0.009?`<td class="pg">pago ✓</td>`:`<td class="dev cm" data-cm="${k}">${fR(a)}</td>`; };
   $("fTab").innerHTML=!rows.length?`<tbody><tr><td style="text-align:left;white-space:normal;cursor:default">${q?"Ninguém com esse nome.":"Ninguém devendo."}</td></tr></tbody>`:
-    `<thead><tr><th>Nome</th>${cols.map(k=>`<th>${nomeCol(k)}</th>`).join("")}<th>Deve</th></tr></thead><tbody>${rows.map(c=>`<tr data-ck="${esc(c.key)}"><td${tot(c)>0.009?"":' style="color:var(--pos);font-weight:700"'}>${esc(c.nome)}${tot(c)>0.009?"":" ✓"}</td>${cols.map(k=>cel(c,k)).join("")}<td class="${tot(c)>0.009?"dev tt":"pg"}">${tot(c)>0.009?fR(tot(c)):"em dia ✓"}</td></tr>`).join("")}</tbody>
-    <tfoot><tr><td>Total</td>${cols.map(k=>`<td>${fR(rows.reduce((t,c)=>t+abM(c,k),0))}</td>`).join("")}<td>${fR(rows.reduce((t,c)=>t+tot(c),0))}</td></tr></tfoot>`;
+    `<thead><tr><th>Nome</th>${cols.map(k=>`<th>${nomeCol(k)}</th>`).join("")}<th>Deve</th><th>Cobrar</th></tr></thead><tbody>${rows.map(c=>`<tr data-ck="${esc(c.key)}"><td${tot(c)>0.009?"":' style="color:var(--pos);font-weight:700"'}>${esc(c.nome)}${tot(c)>0.009?"":" ✓"}</td>${cols.map(k=>cel(c,k)).join("")}<td class="${tot(c)>0.009?"dev tt":"pg"}">${tot(c)>0.009?fR(tot(c)):"em dia ✓"}</td><td>${tot(c)>0.009?`<a class="btn wa" target="_blank" rel="noopener" href="${waLink(telOf(c.key),cobraMsg(c.nome,cols.filter(k=>abM(c,k)>0.009).map(k=>[k==="antes"?"Meses anteriores":(m=>m[0].toUpperCase()+m.slice(1))(ymLabel(k).split(" ")[0])+(k===ym?" (até hoje)":""),abM(c,k)]),tot(c),funcK(c.key)))}">WhatsApp</a>`:""}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Total</td>${cols.map(k=>`<td>${fR(rows.reduce((t,c)=>t+abM(c,k),0))}</td>`).join("")}<td>${fR(rows.reduce((t,c)=>t+tot(c),0))}</td><td></td></tr></tfoot>`;
   if(fCobYm) renderCob(fCobYm);
   if(!$("scrim7").hidden) renderClient();
 }
@@ -1869,7 +1876,7 @@ function renderCob(ymC){ const cs=fClients().filter(c=>fGrupo==="func"?funcK(c.k
   const mes=ymLabel(ymC).split(" ")[0], tot=L.reduce((t,x)=>t+x.v,0);
   const txt=[`Fiado de ${mes} · ${func?"descontar no salário":"cobrar até dia 10"}`,...L.map(x=>`${x.c.nome}: ${brl.format(x.v)}`),`Total: ${brl.format(tot)}`].join("\n");
   $("fCob").innerHTML=`<div class="fcob"><h3>${func?"Descontar no salário":"Cobrar"}: ${mes}</h3><div class="note">Só o fiado de ${mes} que ainda está aberto${func?"":". Vence dia 10"}.</div><div class="big">${brl.format(tot)}</div>
-    ${L.length?`<div class="ftabw"><table class="ftab"><thead><tr><th>Nome</th><th>Fiado de ${mes}</th><th class="cob">${func?"Descontar":"Cobrar"}</th><th>Meses antes</th><th></th></tr></thead><tbody>${L.map(x=>{ const tel=telOf(x.c.key); return `<tr data-ck="${esc(x.c.key)}"><td>${esc(x.c.nome)}</td><td>${fR(x.base)}</td><td class="cob">${fR(x.v)}</td><td class="${x.outros>0.009?"dev":"vz"}">${x.outros>0.009?fR(x.outros):"—"}</td><td>${telOk(tel)&&!func?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(`${saudacao()}, meu amigo!\nFechei sua continha de ${mes} aqui: ${brl.format(x.v)}.\nVence dia 10. Obrigado, boa semana e fica com Deus!`)}">WhatsApp</a>`:""}</td></tr>`; }).join("")}</tbody></table></div>`:`<div class="note">Ninguém devendo ${mes}.</div>`}
+    ${L.length?`<div class="ftabw"><table class="ftab"><thead><tr><th>Nome</th><th>Fiado de ${mes}</th><th class="cob">${func?"Descontar":"Cobrar"}</th><th>Meses antes</th><th></th></tr></thead><tbody>${L.map(x=>{ const tel=telOf(x.c.key); return `<tr data-ck="${esc(x.c.key)}"><td>${esc(x.c.nome)}</td><td>${fR(x.base)}</td><td class="cob">${fR(x.v)}</td><td class="${x.outros>0.009?"dev":"vz"}">${x.outros>0.009?fR(x.outros):"—"}</td><td>${!func?`<a class="btn wa" target="_blank" rel="noopener" href="${waLink(tel,`${saudacao()}, meu amigo!\nFechei sua continha de ${mes} aqui: ${brl.format(x.v)}.\nVence dia 10. Obrigado, boa semana e fica com Deus!`)}">WhatsApp</a>`:""}</td></tr>`; }).join("")}</tbody></table></div>`:`<div class="note">Ninguém devendo ${mes}.</div>`}
     <div class="tools" style="margin-top:10px"><button type="button" class="btn" id="fCobCopy">Copiar lista</button><button type="button" class="btn" id="fCobFecha">Fechar</button></div></div>`;
   $("fCob").hidden=false;
   $("fCobCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); $("fCobCopy").textContent="Copiado!"; }catch{ $("fCobCopy").textContent="Não copiou"; } setTimeout(()=>{ const b=$("fCobCopy"); if(b) b.textContent="Copiar lista"; },2000); };
@@ -2016,7 +2023,7 @@ function renderClient(){
   const rg=$("cWaRegra"); rg.hidden=!(telOk(tel)&&!isentoK(c.key)); if(!rg.hidden) rg.href=`https://wa.me/${tel}?text=${encodeURIComponent(regraText(c.key))}`;
   const ok=$("cWaOk"); ok.hidden=!(telOk(tel)&&c.saldo<=0.009&&c.hist.some(f=>f.tipo==="pagamento")); if(!ok.hidden) ok.href=`https://wa.me/${tel}?text=${encodeURIComponent(quitadoText())}`;
   ok.classList.toggle("primary", !!$("cTelNote").dataset.quitou);
-  const wa=$("cWa"); wa.hidden=!(telOk(tel)&&c.saldo>0.009); if(!wa.hidden) wa.href=`https://wa.me/${tel}?text=${encodeURIComponent(cobrancaText(c))}`;
+  const wa=$("cWa"); wa.hidden=!(c.saldo>0.009); if(!wa.hidden) wa.href=waLink(tel,cobrancaText(c));
   if(!$("cTelNote").dataset.msg) $("cTelNote").textContent = telOk(tel) ? "" : "Salve o telefone para cobrar direto no WhatsApp.";
   $("cHist").innerHTML=[...c.hist].reverse().map(f=>`<div><span class="num">${ddmm(f.data)}</span><span>${f.tipo==="pagamento"?`Pagamento${f.forma?` · ${esc(f.forma)}`:""}`:f.tipo==="acrescimo"?"Acréscimo do prazo":"Fiado"}${f.desc?` <span class="note">· ${esc(f.desc)}</span>`:""}</span>${canWrite&&fiaOwner?`<button type="button" class="num hval" data-edf="${esc(f.id)}" aria-label="Editar valor" style="color:${f.tipo==="pagamento"?"var(--pos)":"var(--neg)"}">${f.tipo==="pagamento"?"−":"+"} ${brl.format(f.valor)} ✎</button>`:`<span class="num" style="color:${f.tipo==="pagamento"?"var(--pos)":"var(--neg)"}">${f.tipo==="pagamento"?"−":"+"} ${brl.format(f.valor)}</span>`}${canWrite&&fiaOwner?`<button type="button" data-delf="${esc(f.id)}" aria-label="Apagar">×</button>`:"<span></span>"}</div>`).join("");
 }
