@@ -12,7 +12,7 @@ W, H = A4
 M = 40
 INK = HexColor("#222222"); GREY = HexColor("#777777"); ACC = HexColor("#2f6db0")
 SOFT = HexColor("#eaf1fa"); WARM = HexColor("#fff4e0"); LINEC = HexColor("#b9cbe0")
-COLS = {"Leitura": HexColor("#6a4fb3"), "Escrita": HexColor("#2f7d5b"),
+COLS = {"Leitura": HexColor("#6a4fb3"), "Escrita": HexColor("#2f7d5b"), "Texto": HexColor("#2f7d5b"), "Caligrafia": HexColor("#117a8b"),
         "Matemática": HexColor("#c0392b"), "Matéria do dia": HexColor("#d68910")}
 
 c = canvas.Canvas(sys.argv[1], pagesize=A4)
@@ -68,15 +68,15 @@ def checkbox(x, y, s=11):
 c.setFillColor(ACC); c.setFont("A", 30); c.drawString(M, H - 70, "Rotina de Estudos de Férias")
 c.setFont("C", 20); c.setFillColor(INK); c.drawString(M, H - 108, "de ____________________")
 c.setFont("A", 11.5); c.setFillColor(GREY)
-c.drawString(M, H - 132, "15 de dezembro de 2026 a 7 de fevereiro de 2027  ·  revisão do 6º ano e preparação para o 7º ano")
+c.drawString(M, H - 132, "De quarta, 16/12/2026, a 07/02/2027  ·  revisão do 6º ano e preparação para o 7º ano")
 
 y = H - 160
-box(M, y, W - 2 * M, 168, SOFT, "O estudo de cada dia (segunda a sexta) · cerca de 1h30")
-rows = [("Leitura", "20 min", "Livro à escolha dele (lista na última página). Anotar as páginas lidas."),
-        ("Escrita", "15 min", "Caligrafia: copiar com capricho um parágrafo do livro do dia, em letra"),
-        ("", "", "cursiva. Às sextas: um texto curto dele mesmo (tema na folha da semana)."),
-        ("Matemática", "30 min", "Tema da semana: 1 vídeo curto + exercícios (Khan Academy ou caderno)."),
-        ("Matéria do dia", "20 min", "Seg e Qua: Português · Ter: Ciências · Qui: História/Geografia · Sex: Inglês"),
+box(M, y, W - 2 * M, 168, SOFT, "O estudo de cada dia (segunda a sexta) · cerca de 1h40")
+rows = [("Leitura", "20 min", "Livro à escolha dele (lista na Cartilha de Férias). Anotar as páginas lidas."),
+        ("Matemática", "30 min", "Exercícios do dia na Cartilha de Férias (frente da folha)."),
+        ("Texto", "20 min", "Cartilha de Férias (verso): aprender, planejar, escrever e revisar."),
+        ("Caligrafia", "10 min", "Uma folha do Caderno de Caligrafia e Ortografia."),
+        ("Matéria do dia", "20 min", "Português, Ciências, História, Geografia ou Inglês (verso da folha)."),
         ("", "", "Intervalo de 5 min entre os blocos (beber água, levantar, sem celular).")]
 yy = y - 38
 for k, t, d in rows:
@@ -99,19 +99,19 @@ y -= 156
 
 box(M, y, W - 2 * M, 250, SOFT, "O mapa das 8 semanas")
 weeks_short = [
-    ("1", "15–20/12", "Números naturais, as 4 operações e tabuada", "Ortografia: s, ss, ç, z, x, ch"),
-    ("2", "21–27/12", "Semana leve (Natal): tabuada e cálculo mental", "Leitura e cartas de Natal"),
-    ("3", "28/12–03/01", "Semana leve (Ano Novo): múltiplos e divisores", "Metas para o ano (texto)"),
-    ("4", "04–10/01", "Frações: equivalência e operações", "Substantivo, adjetivo e verbo"),
-    ("5", "11–17/01", "Números decimais e porcentagem", "Interpretação de texto"),
-    ("6", "18–24/01", "Geometria: ângulos, perímetro e área", "Pontuação e parágrafos"),
-    ("7", "25–31/01", "Prévia do 7º ano: números negativos", "Produção de texto (narrativa)"),
-    ("8", "01–07/02", "Revisão geral + organização para a escola", "Revisão: acentuação"),
+    ("1", "16–20/12", "Números naturais, as 4 operações e tabuada", "Parágrafo e planejamento"),
+    ("2", "21–27/12", "Semana leve (Natal): tabuada e cálculo mental", "Carta pessoal"),
+    ("3", "28/12–03/01", "Semana leve (Ano Novo): múltiplos e divisores", "Relato pessoal"),
+    ("4", "04–10/01", "Frações: equivalência e operações", "Narrativa: o conto"),
+    ("5", "11–17/01", "Números decimais e porcentagem", "Notícia"),
+    ("6", "18–24/01", "Geometria: ângulos, perímetro e área", "Descrição e conectivos"),
+    ("7", "25–31/01", "Prévia do 7º ano: números negativos", "Redação de opinião"),
+    ("8", "01–07/02", "Revisão geral + organização para a escola", "Reescrita e carta para si"),
 ]
 yy = y - 40
 c.setFont("A", 9.5); c.setFillColor(GREY)
 c.drawString(M + 12, yy, "SEMANA"); c.drawString(M + 70, yy, "DATAS"); c.drawString(M + 150, yy, "MATEMÁTICA")
-c.drawString(M + 370, yy, "PORTUGUÊS")
+c.drawString(M + 370, yy, "PRODUÇÃO DE TEXTO")
 yy -= 6
 for n, d, mt, pt in weeks_short:
     yy -= 24
@@ -144,8 +144,8 @@ tips = [
     ("Primeira semana com você por perto.", "Depois, ele faz sozinho e você só confere à noite. A ideia é ganhar autonomia."),
     ("Matemática pela Khan Academy (grátis, em português).", "Pesquise o tema da semana dentro do site; os conteúdos seguem"),
     ("", "a BNCC, o currículo das escolas. Sem internet: exercícios do livro didático do ano que passou."),
-    ("Caligrafia aos 12 anos.", "As páginas de traçado da cartilha anterior são para crianças menores. Para ele, valem"),
-    ("", "as partes 3 a 5 (cursiva, palavras e frases) e a pauta livre para as cópias diárias."),
+    ("Redação.", "Leia o texto dele em voz alta junto com ele e elogie uma coisa antes de sugerir uma melhoria."),
+    ("", "Ao revisar, ele usa a Lista de Verificação (página 3 da Cartilha de Férias) antes de passar a limpo."),
     ("Pergunte, não corrija.", "\"Me explica como você fez essa conta?\" ensina mais que apontar o erro. Ao explicar,"),
     ("", "ele mesmo costuma achar onde errou."),
     ("Leitura é escolha dele.", "Quadrinho, mangá e livro de série também valem. O objetivo é criar o hábito."),
@@ -168,25 +168,24 @@ LIGHT = {dt.date(2026, 12, 24), dt.date(2026, 12, 25), dt.date(2026, 12, 31), dt
 
 weeks = [
     dict(t="Números naturais e tabuada", start=dt.date(2026, 12, 14),
-         mat=["Seg: as 4 operações com números grandes (armar e conferir)", "Ter: tabuada do 6 ao 9 (escrever e falar em voz alta)",
-              "Qua: expressões numéricas: ordem das operações e parênteses", "Qui: problemas com as 4 operações (ler 2 vezes antes)",
-              "Sex: potência e raiz quadrada simples"],
-         por=["Seg: palavras com s, ss, ç: separar em 3 colunas (15 de cada)", "Qua: palavras com x e ch: ditado de 20 palavras (um adulto dita)"],
-         outras=["Ter, Ciências: o corpo humano: células e níveis de organização", "Qui, Geografia: localizar o Brasil no mapa-múndi, estados e capitais do Sudeste",
-                 "Sex, Inglês: cumprimentos e apresentação pessoal (escrever 5 frases sobre si)"],
-         escrita="Sexta: \"O que eu quero fazer nestas férias\" (10 linhas)."),
+         mat=["Qua: tabuada do 6 ao 9 e contas armadas", "Qui: expressões numéricas: ordem das operações e parênteses",
+              "Sex: problemas com as 4 operações (ler 2 vezes antes)"],
+         por=["Qua, Português: S, SS, Ç, X e CH"],
+         outras=["Qui, Geografia: o Brasil no mapa, estados e capitais do Sudeste",
+                 "Sex, Inglês: cumprimentos e apresentação pessoal"],
+         escrita="O parágrafo e o planejamento. Sexta: “O que eu quero fazer nestas férias”.", cal="folhas 1 a 3"),
     dict(t="Natal (semana leve)", start=dt.date(2026, 12, 21),
          mat=["Seg: tabuada completa (cronometrar e tentar melhorar o tempo)", "Ter: cálculo mental: somar e subtrair de cabeça (20 contas)",
               "Qua: jogo de dominó, baralho ou uno com a família, contando os pontos", "Qui e Sex: feriado, só leitura"],
-         por=["Seg: escrever uma carta ou cartão de Natal para alguém da família"],
+         por=["Seg, Português: sílabas e rimas", "Qua, Português: ordem alfabética"],
          outras=["Ter, Ciências: por que é verão no Brasil e inverno no hemisfério norte?"],
-         escrita="Quarta: \"O que eu mais gosto no Natal\" (8 linhas)."),
+         escrita="Carta pessoal. Quarta: carta de Natal para alguém da família.", cal="folhas 4 a 6"),
     dict(t="Ano Novo (semana leve)", start=dt.date(2026, 12, 28),
          mat=["Seg: múltiplos de um número (listar os 10 primeiros do 3 ao 9)", "Ter: divisores e critérios de divisibilidade por 2, 3, 5 e 10",
               "Qua: números primos (fazer o Crivo de Eratóstenes até 100)", "Qui e Sex: feriado, só leitura"],
-         por=["Seg: revisar as palavras que errou no ditado da semana 1"],
-         outras=["Ter, Ciências: o calendário e os movimentos da Terra (rotação e translação)"],
-         escrita="Quarta: \"Minhas metas para 2027\" (5 metas, explicando cada uma)."),
+         por=["Seg, Português: ditado das palavras de ortografia da semana 1"],
+         outras=["Ter, Ciências: os movimentos da Terra", "Qua, Ciências: o corpo humano e as células"],
+         escrita="Relato pessoal. Quarta: “O melhor dia de 2026”.", cal="folhas 7 a 9"),
     dict(t="Frações", start=dt.date(2027, 1, 4),
          mat=["Seg: o que é fração: desenhar pizzas e barras (1/2, 1/3, 3/4...)", "Ter: frações equivalentes e simplificação",
               "Qua: comparar frações (qual é maior?)", "Qui: somar e subtrair frações (mesmo denominador e denominadores diferentes)",
@@ -194,7 +193,7 @@ weeks = [
          por=["Seg: substantivos (próprio, comum, coletivo): achar 15 no livro de leitura", "Qua: adjetivos e verbos: grifar numa página do livro"],
          outras=["Ter, Ciências: estados físicos da água e o ciclo da água (fazer um desenho)", "Qui, História: as primeiras civilizações (Egito e Mesopotâmia)",
                  "Sex, Inglês: números de 1 a 100 e os dias da semana"],
-         escrita="Sexta: resumo do livro lido até agora (10 linhas)."),
+         escrita="Narrativa: partes, personagens e diálogo. Sexta: um conto.", cal="folhas 10 a 14"),
     dict(t="Números decimais e porcentagem", start=dt.date(2027, 1, 11),
          mat=["Seg: decimais: décimos, centésimos e a relação com o dinheiro", "Ter: somar e subtrair decimais (simular compras no mercado)",
               "Qua: multiplicar e dividir decimais por 10, 100 e 1000", "Qui: porcentagem: 10%, 25%, 50% (descontos de loja)",
@@ -202,7 +201,7 @@ weeks = [
          por=["Seg: interpretação: ler uma notícia curta e responder 5 perguntas", "Qua: interpretação: ler uma tirinha e explicar o humor dela"],
          outras=["Ter, Ciências: misturas e separação de misturas (experimento: água e sal)", "Qui, Geografia: tipos de clima e vegetação do Brasil",
                  "Sex, Inglês: comida e bebida (vocabulário com 15 palavras)"],
-         escrita="Sexta: uma notícia inventada sobre algo da família (título + 8 linhas)."),
+         escrita="Notícia: manchete e lide. Sexta: notícia passada a limpo.", cal="folhas 15 a 19"),
     dict(t="Geometria e medidas", start=dt.date(2027, 1, 18),
          mat=["Seg: ângulos: reto, agudo e obtuso (achar exemplos em casa)", "Ter: polígonos: triângulos e quadriláteros (nomes e lados)",
               "Qua: perímetro: medir a mesa, a porta e o quarto com a fita métrica", "Qui: área de quadrado e retângulo (área do quarto em m²)",
@@ -210,15 +209,15 @@ weeks = [
          por=["Seg: pontuação: vírgula, ponto final, interrogação e exclamação", "Qua: parágrafos: reescrever um texto corrido separando os parágrafos"],
          outras=["Ter, Ciências: o Sistema Solar (fazer uma tabela com os planetas)", "Qui, História: Grécia Antiga e a origem da democracia",
                  "Sex, Inglês: a casa e os cômodos (desenhar a planta da casa em inglês)"],
-         escrita="Sexta: descrever o lugar preferido dele, com 3 parágrafos."),
+         escrita="Descrição, conectivos e repetições. Sexta: “O meu lugar preferido”.", cal="folhas 20 a 24"),
     dict(t="Prévia do 7º ano: números negativos", start=dt.date(2027, 1, 25),
          mat=["Seg: números negativos no dia a dia: temperatura, saldo, andares", "Ter: a reta numérica: ordenar números positivos e negativos",
               "Qua: somar e subtrair números inteiros (regras de sinais)", "Qui: problemas com saldo bancário e temperatura",
               "Sex: desafio: 10 questões da OBMEP nível 1 (Portal da OBMEP)"],
-         por=["Seg: narrativa: personagens, tempo, espaço e conflito no livro que está lendo", "Qua: planejar uma história: início, conflito e final"],
+         por=["Seg: narrativa: personagens, tempo, espaço e conflito no livro que está lendo", "Qua: sinônimos e antônimos"],
          outras=["Ter, Ciências: cadeia alimentar (montar uma com 5 seres vivos)", "Qui, Geografia: o relevo e a hidrografia do estado onde vocês moram",
                  "Sex, Inglês: verbos do dia a dia (rotina em 6 frases: I wake up...)"],
-         escrita="Sexta: escrever a história planejada na quarta (até 20 linhas)."),
+         escrita="Redação de opinião (introdução, desenvolvimento, conclusão). Sexta: redação passada a limpo.", cal="folhas 25 a 29"),
     dict(t="Revisão geral e volta às aulas", start=dt.date(2027, 2, 1),
          mat=["Seg: refazer os erros das semanas 1 e 4 (operações e frações)", "Ter: refazer os erros das semanas 5 e 6 (decimais e geometria)",
               "Qua: \"prova\" de revisão: 15 questões escolhidas por um adulto", "Qui: corrigir a prova juntos",
@@ -226,7 +225,7 @@ weeks = [
          por=["Seg: acentuação: oxítonas, paroxítonas e proparoxítonas", "Qua: ditado final, comparando com o ditado da semana 1"],
          outras=["Ter, Ciências: revisar os resumos feitos nas férias", "Qui: revisar os mapas e resumos de História e Geografia",
                  "Sex, Inglês: apresentação pessoal de novo; comparar com a semana 1"],
-         escrita="Sexta: carta para ele mesmo abrir no fim do 7º ano."),
+         escrita="Reescrita de um texto e carta para si mesmo. Sexta: texto livre.", cal="folha 30 e, nos outros dias, pauta livre (palavras que errou)"),
 ]
 
 
@@ -236,7 +235,7 @@ def fmt(d): return d.strftime("%d/%m")
 for i, wk in enumerate(weeks):
     days = [wk["start"] + dt.timedelta(k) for k in range(7)]
     if i == 0: days[0] = None  # começa na terça 15/12? -> manter seg 14 vazio
-    first = wk["start"] if i else dt.date(2026, 12, 15)
+    first = wk["start"] if i else dt.date(2026, 12, 16)
     y = header(f"Semana {i + 1}: {wk['t']}", f"{fmt(first)} a {fmt(wk['start'] + dt.timedelta(6))}  ·  marque cada bloco quando terminar")
 
     # tasks
@@ -250,14 +249,14 @@ for i, wk in enumerate(weeks):
 
     y = section(y, "Matemática (30 min)", COLS["Matemática"], wk["mat"])
     y = section(y, "Matéria do dia (20 min)", COLS["Matéria do dia"], wk["por"] + wk["outras"])
-    y = section(y, "Escrita (15 min)", COLS["Escrita"],
-                ["Seg a Qui: copiar um parágrafo do livro em letra cursiva, com capricho.", wk["escrita"]])
+    y = section(y, "Produção de texto (20 min)", COLS["Texto"], [wk["escrita"]])
+    y = section(y, "Caligrafia e ortografia (10 min)", COLS["Caligrafia"], ["Caderno de Caligrafia e Ortografia: " + wk["cal"] + "."])
 
     # checklist grid
     y -= 4
-    cols = ["Leitura", "Escrita", "Matemática", "Matéria do dia"]
-    x0 = M; dayw = 88; cw = 62; pagw = 60
-    xs = [x0 + dayw + k * cw for k in range(4)]
+    cols = ["Leitura", "Matemática", "Matéria do dia", "Texto", "Caligrafia"]
+    x0 = M; dayw = 84; cw = 54; pagw = 56
+    xs = [x0 + dayw + k * cw for k in range(5)]
     xpag = xs[-1] + cw; xvis = xpag + pagw
     rh = 36
     c.setFillColor(SOFT); c.rect(M, y - 22, W - 2 * M, 22, fill=1, stroke=0)
@@ -274,8 +273,8 @@ for i, wk in enumerate(weeks):
         c.setStrokeColor(LINEC); c.setLineWidth(0.5); c.line(M, yy, W - M, yy)
         c.setFillColor(INK); c.setFont("A", 10.5)
         label = f"{DIAS[k]} {fmt(d)}"
-        if i == 0 and k == 0:
-            c.setFillColor(GREY); c.drawString(x0 + 6, yy + 13, label + "  (começa amanhã)"); y = yy; continue
+        if i == 0 and k < 2:
+            c.setFillColor(GREY); c.drawString(x0 + 6, yy + 13, label + ("     (começa na quarta-feira, 16/12)" if k == 1 else "")); y = yy; continue
         c.drawString(x0 + 6, yy + 13, label)
         if d > dt.date(2027, 2, 7):
             y = yy; continue
@@ -286,16 +285,14 @@ for i, wk in enumerate(weeks):
         elif k == 5:
             c.setFillColor(GREY); c.setFont("A", 9.5)
             checkbox(xs[0] + cw / 2 - 5.5, yy + 11)
-            c.drawString(xs[1] + 6, yy + 13, "+ revisar os erros da semana")
-            checkbox(xs[3] + 14, yy + 11)
+            c.drawString(xs[1] + 6, yy + 13, "+ revisão e desafio (Cartilha)")
+            checkbox(xs[4] + 30, yy + 11)
         elif k == 6:
             checkbox(xs[0] + cw / 2 - 5.5, yy + 11)
             c.setFillColor(GREY); c.setFont("A", 9.5); c.drawString(xs[1] + 6, yy + 13, "Domingo: só leitura")
         else:
-            for kk in range(4):
+            for kk in range(5):
                 checkbox(xs[kk] + cw / 2 - 5.5, yy + 11)
-            c.setFont("A", 7.5); c.setFillColor(GREY)
-            c.drawCentredString(xs[3] + cw / 2, yy + 3, MATERIA[k])
         c.setStrokeColor(LINEC); c.line(xpag + 8, yy + 10, xpag + pagw - 8, yy + 10)
         c.line(xvis + 8, yy + 10, W - M - 8, yy + 10)
         y = yy
@@ -331,7 +328,7 @@ res = ["• Khan Academy (pt.khanacademy.org): vídeos e exercícios de Matemát
        "• Livros didáticos do 6º ano que ele já tem: ótima fonte de exercícios e de revisão.",
        "• Duolingo: Inglês em 15 minutos por dia.",
        "• Biblioteca pública ou escolar: muitas emprestam livros nas férias.",
-       "• Cartilha de Caligrafia (o PDF anterior): partes 3, 4 e 5 e a pauta livre."]
+       "• Caderno de Caligrafia e Ortografia: uma folha por dia, com gabarito no final."]
 para(M + 12, y - 40, res, 10.5, 19)
 y -= 172
 box(M, y, W - 2 * M, 96, WARM, "Livros que li nestas férias", HexColor("#b9770e"))
