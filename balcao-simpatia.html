@@ -111,6 +111,11 @@ main{display:flex;flex-direction:column;gap:18px;padding-block:18px 40px}
 .field label{font-size:14px;font-weight:600}
 .field input{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:18px;width:100%}
 .field input.m{font-family:var(--mono);font-size:22px;text-align:right}
+.troco{border:2px solid var(--pos);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.troco .tqk{display:flex;gap:6px;flex-wrap:wrap}
+.troco .tqk button{flex:1;min-width:60px;padding:10px 6px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
+.troco .tres{font-size:26px;font-weight:700;text-align:center}
+.troco .tres.ok{color:var(--pos)} .troco .tres.falta{color:var(--neg)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 16px;font-weight:600;cursor:pointer}
 .chip[aria-pressed="true"]{border-color:var(--brand);background:var(--brand);color:var(--brand-ink)}
@@ -395,6 +400,9 @@ body:not(.adm) .soadm{display:none} /* visitante: só o histórico do que ele la
             <button type="button" class="chip" data-f="fia" aria-pressed="false">Fiado</button>
           </div>
         </div>
+        <div class="field troco" id="trocoBox" hidden><label for="trocoPg">Cliente pagou com quanto?</label><input id="trocoPg" class="m" inputmode="decimal" placeholder="0,00" autocomplete="off">
+          <div class="tqk"><button type="button" data-tq="ex">Exato</button><button type="button" data-tq="10">10</button><button type="button" data-tq="20">20</button><button type="button" data-tq="50">50</button><button type="button" data-tq="100">100</button><button type="button" data-tq="200">200</button></div>
+          <div class="tres" id="trocoRes" aria-live="polite">Digite quanto o cliente deu</div></div>
         <div class="field" id="comNomeWrap" hidden><label for="comNome">Nome de quem pegou fiado</label><input id="comNome" placeholder="ex.: Nei" autocomplete="off"></div>
         <button type="button" class="btn primary" id="comFechar" disabled>Escolha como pagou para fechar</button>
       </div>
@@ -584,7 +592,7 @@ function setTipo(t){ tipo=t; document.querySelectorAll(".tipo").forEach(b=>b.set
   if(t==="comanda" && !$("comNum").value) $("comNum").value=proxComanda(); }
 document.querySelector(".tipos").addEventListener("click",e=>{ const b=e.target.closest("[data-t]"); if(b) setTipo(b.dataset.t); });
 $("comForma").addEventListener("click",e=>{ const b=e.target.closest("[data-f]"); if(!b) return; setForma(b.dataset.f); });
-function setForma(f){ forma=f; [...$("comForma").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===f)); $("comNomeWrap").hidden=f!=="fia";
+function setForma(f){ forma=f; [...$("comForma").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===f)); $("comNomeWrap").hidden=f!=="fia"; $("trocoBox").hidden=f!=="din"; if(f!=="din") $("trocoPg").value=""; trocoCalc();
   $("comFechar").disabled=!f; $("comFechar").textContent=f?`Fechar comanda no ${FORMA[f]}`:"Escolha como pagou para fechar"; }
 function setRet(f){ retT=f; [...$("retTipo").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.f===f)); $("retNomeLbl").textContent=f==="pass"?"Quem pegou a passagem":"Observação"; $("retNome").placeholder=f==="pass"?"ex.: Juliana":f==="gelo"?"ex.: 2 sacos":""; }
 $("retTipo").addEventListener("click",e=>{ const b=e.target.closest("[data-f]"); if(b) setRet(b.dataset.f); });
@@ -632,12 +640,18 @@ $("fCaderno").addEventListener("submit",async e=>{ e.preventDefault(); const v=m
 let curId=null;
 const comDoc=()=>movs.find(m=>m.id===curId);
 const abertas=()=>movs.filter(m=>m.tipo==="comanda"&&m.status==="aberta").sort((a,b)=>(a.criadoEm||0)-(b.criadoEm||0));
+/* troco: no pagamento em dinheiro, digita quanto o cliente deu e mostra o troco */
+function trocoCalc(){ const R=$("trocoRes"); if(!R) return; const tot=comDoc()?.valor||0, pg=money($("trocoPg").value);
+  if(!(pg>0)){ R.className="tres"; R.textContent=tot>0?`Total ${brl.format(tot)} · digite quanto o cliente deu`:"Digite quanto o cliente deu"; return; }
+  const d=Math.round((pg-tot)*100)/100; R.className="tres "+(d>=0?"ok":"falta"); R.textContent=d>=0?`Troco: ${brl.format(d)}`:`Faltam ${brl.format(-d)}`; }
+$("trocoPg").addEventListener("input",trocoCalc);
+document.querySelector("#trocoBox .tqk").addEventListener("click",e=>{ const b=e.target.closest("[data-tq]"); if(!b) return; const tot=comDoc()?.valor||0; $("trocoPg").value=b.dataset.tq==="ex"?String(tot.toFixed(2)).replace(".",","):b.dataset.tq; trocoCalc(); });
 function renderCom(){ const ab=abertas(); $("comAbertasWrap").hidden=!ab.length;
   $("comAbertas").innerHTML=ab.map(m=>`<button type="button" class="chip" data-open="${esc(m.id)}">${COR[corDe(m)]} ${esc(m.numero)} · ${brl.format(m.valor||0)}</button>`).join("");
   const c=comDoc(); const cam=!$("camBox").hidden; $("comAbrir").hidden=!!c||cam; $("comAberta").hidden=!c||cam; if(!c) return;
   $("comTit").textContent=`Comanda ${COR[corDe(c)]} ${c.numero}`;
   const it=c.itens||[]; $("comItens").innerHTML=it.length?it.map((x,i)=>`<div class="item" style="grid-template-columns:1fr auto auto"><span class="t">${esc(x.d)}</span><span class="v">${brl.format(x.v)}</span>${ADMIN()?`<span class="admbtns"><button type="button" class="del edt" data-edi="${i}" aria-label="Alterar item">Alterar</button><button type="button" class="del" data-rmi="${i}" aria-label="Tirar item">Tirar</button></span>`:"<span></span>"}</div>`).join(""):`<div class="vazio">Nenhum item ainda. Adicione abaixo.</div>`;
-  $("comTot").textContent=brl.format(c.valor||0); }
+  $("comTot").textContent=brl.format(c.valor||0); try{ trocoCalc(); }catch{} }
 async function salvaItens(itens){ const c=comDoc(); if(!c) return; const valor=Math.round(itens.reduce((t,x)=>t+x.v,0)*100)/100;
   grava(c.id,{itens,valor},false,`itens da comanda ${COR[corDe(c)].toLowerCase()} ${c.numero}`); }
 $("comAbrirBtn").onclick=async ()=>{ const n=$("comNum").value.replace(/\D/g,""), quem=quemNome();
@@ -749,7 +763,7 @@ $("comFechar").onclick=async ()=>{ const c=comDoc(); if(!c) return; const nome=$
   if(forma==="fia"&&!nome){ status("No fiado, escreva o nome de quem pegou.","err"); $("comNome").focus(); return; }
   if(forma==="fia"&&bloqueado(nome)){ status(`Fiado BLOQUEADO para ${nome}: a conta está em aberto. Receba em dinheiro, cartão ou Pix.`,"err"); try{ alert(`Fiado bloqueado para ${nome}.\nA conta dele está em aberto. Só libera depois do pagamento.\nReceba em dinheiro, cartão ou Pix.`); }catch{} $("comNome").focus(); return; }
   grava(c.id,{status:"fechada",forma,nome:forma==="fia"?nome.slice(0,40):"",...(maqRest&&MAQF.includes(forma)?{maq:"rest"}:{}),fechadoEm:Date.now(),fechadoPor:quemNome()},false,`fechar comanda ${COR[corDe(c)].toLowerCase()} ${c.numero}`); window.somFechar?.();
-  status(`Comanda ${COR[corDe(c)].toLowerCase()} ${c.numero} fechada: ${brl.format(c.valor)} (${FORMA[forma]}).`,"ok"); curId=null; $("comNome").value=""; PK.com.limpa(); $("comNum").value=""; renderCom(); };
+  status(`Comanda ${COR[corDe(c)].toLowerCase()} ${c.numero} fechada: ${brl.format(c.valor)} (${FORMA[forma]}).`,"ok"); curId=null; $("comNome").value=""; $("trocoPg").value=""; PK.com.limpa(); $("comNum").value=""; renderCom(); };
 
 /* quebra: produto + quantidade + motivo (o Claude passa para o estoque do Financeiro no fechamento) */
 const QBMOT={quebra:"Quebrou",congelou:"Congelou / estourou",estragado:"Choca / estragada",restaurante:"Foi para o restaurante",consumo:"Consumo próprio",varejo:"Maço aberto para avulso",outro:"Outro"};
