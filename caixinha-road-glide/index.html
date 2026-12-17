@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caixinha da Road Glide</title>
+<meta name="claude:search" content="Aplicativo de cofrinho diário com calendário: a pessoa guarda R$ 50 por dia e toca em cada dia para confirmar que guardou. Mostra no topo, numa faixa laranja, quanto já foi guardado, a barra de progresso até a meta e quantos dias faltam. Abaixo, um calendário mês a mês de dezembro a julho com os dias marcados. Parecido com um desafio de poupança ou um rastreador de hábitos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#6b6b6b,#a3a3a3);--or:#f26f21;--orInk:#1a0d04;--card:light-dark(#f4f4f4,#1e1e1e);--ok:light-dark(#1f7a3a,#5fd38a);--okBg:light-dark(#dff3e6,#173a24);--miss:light-dark(#b3261e,#ff8a80);--missBg:light-dark(#fbe3e1,#3a1a18);--line:light-dark(#e2e2e2,#2e2e2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--or);color:var(--orInk);padding:22px 16px 26px}
+.w{max-width:720px;margin:0 auto}
+h1{font:700 15px/1.2 Oswald,sans-serif;letter-spacing:.02em;margin:0 0 10px}
+.big{font:700 clamp(46px,13vw,72px)/1 Oswald,sans-serif;margin:0}
+.sub{font-size:16px;margin:6px 0 14px}
+.bar{height:16px;background:rgba(0,0,0,.18);border-radius:9px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--orInk);border-radius:9px;transition:width .4s}
+.bar b{position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff}
+.legend{display:flex;justify-content:space-between;font-size:13px;margin-top:6px}
+main{padding:18px 16px 40px}
+.today{background:var(--card);border-radius:16px;padding:18px;display:grid;gap:12px}
+.today p{margin:0}
+.today .d{font:500 22px/1.2 Oswald,sans-serif}
+#btn{font:700 20px Oswald,sans-serif;min-height:60px;border:0;border-radius:12px;background:var(--or);color:var(--orInk);cursor:pointer}
+#btn.done{background:var(--okBg);color:var(--ok)}
+#btn:focus-visible,.day:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.msg{font-size:15px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
+.stats div{border-top:3px solid var(--line);padding-top:6px}
+.stats strong{display:block;font:700 26px/1.1 Oswald,sans-serif}
+.stats span{font-size:13px;color:var(--mute)}
+h2{font:500 22px/1.2 Oswald,sans-serif;margin:26px 0 8px;text-transform:capitalize}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wd{font-size:13px;color:var(--mute);text-align:center}
+.day{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;min-height:40px}
+.day.ok{background:var(--okBg);color:var(--ok);border-color:transparent}
+.day.ok::after{content:"✓";font-size:12px;display:block;margin-top:-6px}
+.day.miss{background:var(--missBg);color:var(--miss);border-color:transparent}
+.day.fut{color:var(--mute)}
+.day.now{border:3px solid var(--or)}
+.day[disabled]{visibility:hidden}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:14px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+#sync{font-size:13px;color:var(--mute);margin-top:22px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <h1>Caixinha da Road Glide · R$ 50 por dia</h1>
+  <p class="big" id="total">R$ 0</p>
+  <p class="sub" id="sub">guardados até agora</p>
+  <div class="bar"><i id="fill" style="width:0%"></i><b id="mark"></b></div>
+  <div class="legend"><span>R$ 0</span><span>meta R$ 10.000</span><span id="max">R$ 11.350</span></div>
+</div></header>
+<main class="w">
+  <section class="today">
+    <p class="d" id="hoje">Hoje</p>
+    <button id="btn" type="button">Guardei R$ 50 hoje</button>
+    <p class="msg" id="msg">Toque no botão quando separar os R$ 50 do dia.</p>
+  </section>
+  <div class="stats">
+    <div><strong id="sOk">0</strong><span>dias guardados</span></div>
+    <div><strong id="sMiss">0</strong><span>dias esquecidos</span></div>
+    <div><strong id="sLeft">0</strong><span>dias até 31/jul</span></div>
+  </div>
+  <p class="msg">Esqueceu de marcar algum dia? Toque nele no calendário. Tocou errado? Toque de novo para desmarcar.</p>
+  <div id="cal"></div>
+  <div class="key"><span><i style="background:var(--okBg)"></i>Guardado</span><span><i style="background:var(--missBg)"></i>Não marcado</span><span><i style="border:3px solid var(--or)"></i>Hoje</span></div>
+  <p id="sync">Carregando…</p>
+</main>
+<script>
+{
+const START=new Date(2026,11,17),END=new Date(2027,6,31),PER=50,GOAL=10000;
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const $=id=>document.getElementById(id);
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const brl=n=>'R$ '+n.toLocaleString('pt-BR');
+const days=[];for(let d=new Date(START);d<=END;d.setDate(d.getDate()+1))days.push(new Date(d));
+const MAX=days.length*PER;
+let marks={},db=null,ready=false;
+try{marks=JSON.parse(localStorage.getItem('rg-marks')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('rg-marks',JSON.stringify(marks))}catch(e){}};
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+
+function render(){
+  const t=today(),tk=key(t);
+  let ok=0,miss=0,left=0;
+  for(const d of days){const k=key(d);if(marks[k])ok++;else if(d<t)miss++;if(d>=t)left++}
+  const tot=ok*PER;
+  $('total').textContent=brl(tot);
+  $('sub').textContent=tot>=GOAL?'meta de R$ 10.000 batida! 🎉':'guardados até agora · faltam '+brl(GOAL-tot)+' para a meta';
+  $('fill').style.width=Math.min(100,tot/MAX*100)+'%';
+  $('mark').style.left=(GOAL/MAX*100)+'%';
+  $('max').textContent=brl(MAX);
+  $('sOk').textContent=ok;$('sMiss').textContent=miss;$('sLeft').textContent=left;
+  const inRange=t>=START&&t<=END,btn=$('btn');
+  $('hoje').textContent=inRange?'Hoje, '+SEM[t.getDay()]+', '+t.getDate()+' de '+MES[t.getMonth()]:(t<START?'O plano começa em 17 de dezembro':'O plano terminou em 31 de julho');
+  btn.hidden=!inRange;
+  if(inRange){const done=!!marks[tk];btn.className=done?'done':'';btn.textContent=done?'✓ R$ 50 guardados hoje':'Guardei R$ 50 hoje';
+    $('msg').textContent=done?'Boa! Amanhã tem mais. Tocou sem querer? Toque de novo para desmarcar.':'Ainda não marcou hoje. Separe os R$ 50 e toque no botão.'}
+  let html='',cur=-1;
+  for(const d of days){
+    if(d.getMonth()!==cur){
+      if(cur!==-1)html+='</div>';
+      cur=d.getMonth();
+      html+='<h2>'+MES[cur]+' '+d.getFullYear()+'</h2><div class="grid">'+['D','S','T','Q','Q','S','S'].map(x=>'<span class="wd">'+x+'</span>').join('');
+      for(let i=0;i<d.getDay();i++)html+='<button class="day" disabled aria-hidden="true"></button>';
+    }
+    const k=key(d),c=marks[k]?'ok':d<t?'miss':d>t?'fut':'';
+    html+='<button type="button" class="day '+c+(k===tk?' now':'')+'" data-k="'+k+'" aria-label="'+d.getDate()+' de '+MES[cur]+(marks[k]?', guardado':'')+'">'+d.getDate()+'</button>';
+  }
+  $('cal').innerHTML=html+'</div>';
+}
+
+async function toggle(k){
+  const on=!marks[k];
+  if(on)marks[k]=true;else delete marks[k];
+  save();render();
+  if(db){try{on?await db.doc('dias/'+k).set({ok:true,em:Date.now()}):await db.doc('dias/'+k).delete();$('sync').textContent='Salvo na nuvem ✓'}catch(e){$('sync').textContent='Não consegui salvar na nuvem agora; ficou salvo só neste aparelho.'}}
+}
+
+$('btn').addEventListener('click',()=>toggle(key(today())));
+$('cal').addEventListener('click',e=>{const b=e.target.closest('.day[data-k]');if(b)toggle(b.dataset.k)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+render();
+
+const timer=setTimeout(()=>{if(!ready)$('sync').textContent='Salvando só neste aparelho por enquanto.'},10000);
+(async()=>{
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);$('sync').textContent='Salvando só neste aparelho.';return}
+  db.collection('dias').onSnapshot(s=>{
+    if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
+    clearTimeout(timer);ready=true;
+    const m={};s.docs.forEach(d=>{const v=d.data();if(v&&v.ok)m[d.id]=true});
+    marks=m;save();render();
+    $('sync').textContent='Salvo na nuvem: aparece igual no celular e no computador.';
+  },()=>{clearTimeout(timer);$('sync').textContent='Não consegui ler da nuvem; mostrando o que está neste aparelho.'});
+})();
+}
+</script>
+</body>
+</html>
